@@ -114,6 +114,7 @@ serve(async (req) => {
             egress_id: egressInfo.egressId,
             file_path: filePath,
             status: 'recording',
+            part_number: 1,
         })
 
         return new Response(

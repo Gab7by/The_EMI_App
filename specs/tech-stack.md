@@ -256,7 +256,8 @@ copies getters into stale values on the first update.
 | `livekit-mute-speaker` | Mute a published track | JWT; host only |
 | `livekit-close-room` | Delete the LiveKit room | JWT; host only |
 | `livekit-start-recording` | Start room-composite egress | JWT; admin only; returns an existing active egress if present |
-| `livekit-stop-recording` | Stop egress and mark completed | JWT only today; **no admin or host check** — a known gap |
+| `livekit-stop-recording` | Stop egress and mark completed; stops every active recording for the podcast; terminal statuses finalized | JWT; admin/host check pending (MF-3) |
+| `livekit-egress-ended` | Finalize and rotate recordings on egress end | `verify_jwt = false`; LiveKit `WebhookReceiver` signature validation; service-role DB access |
 | `music-bot-play` | Play, pause, resume, set volume, warm the bot | JWT; admin only |
 | `music-bot-stop` | Stop the music bot | JWT; admin only |
 | `delete-account` | Delete the caller's account and owned files | JWT; service role for deletion |
@@ -314,20 +315,21 @@ reads or writes.
    `status = 'recording'`.
 5. `livekit-stop-recording` calls LiveKit `stopEgress` and updates the row to
    `completed` with `ended_at`.
+6. `livekit-egress-ended` (new, `verify_jwt = false`) validates LiveKit's webhook
+   signature with `WebhookReceiver` and uses service-role DB access to finalize
+   the matching row (status, `ended_at`, `duration_seconds`) and, on
+   `EGRESS_LIMIT_REACHED`, start the next segment (`part_number` + 1) if the
+   session is still live and a host is present.
 
 ### Known recording gaps
 
-- LiveKit file-output egress has a **3-hour cap**. A session that reaches the
-  cap receives terminal status `EGRESS_LIMIT_REACHED`.
-- `livekit-stop-recording` does not recognize `EGRESS_LIMIT_REACHED` as
-  already-ended. It returns 502 before updating the row, leaving stuck
-  `recording` rows.
-- `livekit-stop-recording` stops only the egress ID it is given (or the first
-  active row), not every active row for the podcast.
-- There is no `egress_ended` webhook, reconciliation job, or
-  `duration_seconds` writer.
-- There is no `part_number` or label for multi-part sessions.
-- There is no unique index on `egress_id`.
+- LiveKit file-output egress has a **3-hour cap**; reaching it yields terminal
+  status `EGRESS_LIMIT_REACHED` (handled by `livekit-egress-ended`).
+- `livekit-stop-recording` has no admin/host authorization (MF-3).
+- There is no reconciliation job for stuck `recording` rows that bypass the
+  webhook.
+- There is no shared egress-start helper between `livekit-start-recording` and
+  the webhook rotation path (used by both today; helper extraction is a follow-up).
 - HLS was explored because its limit is 12 hours, but it requires auth,
   download, and playback rework. OGG segment rotation is the chosen direction.
 
@@ -679,10 +681,9 @@ intentional design:
 - Component, route, RLS, and edge-function tests are still outstanding; the
   first unit suite exists under `specs/features/testing-baseline/`.
 - No CI pipeline yet.
-- No egress webhook, recording reconciliation, or `duration_seconds` writer.
-- `livekit-stop-recording` lacks admin/host authorization and mishandles
-  `EGRESS_LIMIT_REACHED`.
-- No `part_number` or unique `egress_id` index yet.
+- Recording reconciliation for stuck rows is still missing (the webhook covers
+  normal terminal flows).
+- `livekit-stop-recording` lacks admin/host authorization (MF-3).
 - `get-recording-url` repo code and config are stale; the deployed function
   was removed.
 - `supabase/config.toml` is missing at least `livekit-close-room` and lists the

@@ -71,27 +71,30 @@ serve(async (req) => {
       return json({ error: 'podcastId or egressId is required' }, 400)
     }
 
-    let recordingEgressId = typeof egressId === 'string' && egressId.length > 0
-      ? egressId
-      : null
+    // Resolve the egress(es) to stop.
+    let recordingEgressIds: string[] = []
 
-    if (!recordingEgressId && podcastId) {
+    if (typeof egressId === 'string' && egressId.length > 0) {
+      recordingEgressIds.push(egressId)
+    } else if (podcastId) {
+      // Session end: stop every active recording for the podcast.
       const { data: activeRecordings, error: activeRecordingError } = await supabase
         .from('podcast_recordings')
         .select('egress_id')
         .eq('podcast_id', podcastId)
         .eq('status', 'recording')
-        .limit(1)
 
       if (activeRecordingError) {
         console.error('active recording lookup error:', activeRecordingError.message)
         return json({ error: 'Could not check active recording', details: activeRecordingError.message }, 500)
       }
 
-      recordingEgressId = activeRecordings?.[0]?.egress_id ?? null
+      recordingEgressIds = (activeRecordings ?? [])
+        .map((row) => row.egress_id)
+        .filter((id): id is string => Boolean(id))
     }
 
-    if (!recordingEgressId) {
+    if (recordingEgressIds.length === 0) {
       return json({ success: true, stopped: false, reason: 'No active recording' })
     }
 
@@ -101,38 +104,34 @@ serve(async (req) => {
       Deno.env.get('LIVEKIT_API_SECRET')!
     )
 
-    let stoppedByLiveKit = true
-    let stopWarning: string | null = null
+    // Stop every active egress; tolerate already-terminal ones.
+    const warnings: string[] = []
+    let stoppedByLiveKit = 0
 
-    try {
-      await egressClient.stopEgress(recordingEgressId)
-    } catch (error) {
-      if (!isTerminalEgressError(error)) {
-        console.error('stop egress error:', error)
-        return json({
-          error: 'Could not stop LiveKit recording',
-          details: String((error as { message?: string })?.message ?? error),
-          egressId: recordingEgressId,
-        }, 502)
+    for (const id of recordingEgressIds) {
+      try {
+        await egressClient.stopEgress(id)
+        stoppedByLiveKit++
+      } catch (error) {
+        if (!isTerminalEgressError(error)) {
+          console.error('stop egress error:', error)
+          return json({
+            error: 'Could not stop LiveKit recording',
+            details: String((error as { message?: string })?.message ?? error),
+            egressIds: recordingEgressIds,
+          }, 502)
+        }
+        warnings.push(`${id}: ${String((error as { message?: string })?.message ?? error)}`)
       }
-
-      stoppedByLiveKit = false
-      stopWarning = String((error as { message?: string })?.message ?? error)
     }
 
-    let updateQuery = supabase
+    const { error: updateError } = await supabase
       .from('podcast_recordings')
       .update({
         status: 'completed',
         ended_at: new Date().toISOString(),
       })
-      .eq('egress_id', recordingEgressId)
-
-    if (podcastId) {
-      updateQuery = updateQuery.eq('podcast_id', podcastId)
-    }
-
-    const { error: updateError } = await updateQuery
+      .in('egress_id', recordingEgressIds)
 
     if (updateError) {
       const message = updateError.message.toLowerCase()
@@ -141,41 +140,37 @@ serve(async (req) => {
         message.includes('column') ||
         message.includes('schema cache')
 
-      if (!shouldRetryWithoutEndedAt) {
+      if (shouldRetryWithoutEndedAt) {
+        const { error: fallbackError } = await supabase
+          .from('podcast_recordings')
+          .update({ status: 'completed' })
+          .in('egress_id', recordingEgressIds)
+
+        if (fallbackError) {
+          console.error('recording fallback update error:', fallbackError.message)
+          return json({
+            error: 'Recording stopped but database update failed',
+            details: fallbackError.message,
+            egressIds: recordingEgressIds,
+          }, 500)
+        }
+      } else {
         console.error('recording update error:', updateError.message)
         return json({
           error: 'Recording stopped but database update failed',
           details: updateError.message,
-          egressId: recordingEgressId,
-        }, 500)
-      }
-
-      let fallbackUpdate = supabase
-        .from('podcast_recordings')
-        .update({ status: 'completed' })
-        .eq('egress_id', recordingEgressId)
-
-      if (podcastId) {
-        fallbackUpdate = fallbackUpdate.eq('podcast_id', podcastId)
-      }
-
-      const { error: fallbackError } = await fallbackUpdate
-      if (fallbackError) {
-        console.error('recording fallback update error:', fallbackError.message)
-        return json({
-          error: 'Recording stopped but database update failed',
-          details: fallbackError.message,
-          egressId: recordingEgressId,
+          egressIds: recordingEgressIds,
         }, 500)
       }
     }
 
     return json({
       success: true,
-      stopped: true,
-      stoppedByLiveKit,
-      warning: stopWarning,
-      egressId: recordingEgressId,
+      stopped: recordingEgressIds.length > 0,
+      stoppedCount: recordingEgressIds.length,
+      stoppedByLiveKit: stoppedByLiveKit > 0,
+      warnings,
+      egressIds: recordingEgressIds,
     })
   } catch (error) {
     console.error('livekit-stop-recording error:', error)

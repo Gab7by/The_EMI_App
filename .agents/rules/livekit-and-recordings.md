@@ -142,13 +142,13 @@ after a rotation.
 
 ## Current Gaps
 
-- No `egress_ended` webhook.
-- No reconciliation job for stuck `recording` rows.
-- No `duration_seconds` writer.
-- No `part_number` or unique `egress_id` index.
-- `livekit-stop-recording` has no admin/host authorization.
+- No reconciliation job for stuck `recording` rows that bypassed the webhook.
+- `livekit-stop-recording` has no admin/host authorization (MF-3).
 - `livekit-start-recording` checks admin but not whether the caller hosts that
   specific podcast.
+- Rotation also needs: a shared egress-start helper used by the webhook and the
+  admin start function, and a caller-side stop when the session ends
+  (`livekit-stop-recording` is the stop path).
 - The five Oct 26–30 stuck rows and four older stuck rows are still present.
 
 ## Related Documents
