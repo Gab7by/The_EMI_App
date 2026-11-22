@@ -9,7 +9,7 @@
 | Mini feature | Scope | Status |
 |---|---|---|
 | L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 | Implemented (2026-11-22) |
-| L-2 | Add books later; Bible reuse comes first because books are not ready now | Planned |
+| L-2 | Upload PDF books (admin) — triad: `specs/features/library-revamp/pdf-books/`; Library lists + opens books (PDF reader, `react-native-pdf-jsi`) | In progress (2026-11-22) |
 | L-3 | Library UI changes | Planned |
 | L-4 | Library functionality fixes, including iOS slider and forward/seek behavior | Planned |
 | L-5 | Additional features | Planned (later; out of scope for now) |
@@ -19,6 +19,8 @@
 - The Library screen (`app/(tabs)/library.tsx`) now mounts the shared
   `BibleReader` when opened from the header icon ("Read Bible"); the reader is
   the same component the podcast screens use.
+- L-2 — upload PDF books (admin), Library list + PDF reader — triad is under
+  `specs/features/library-revamp/pdf-books/`; implementation pending.
 - Entry-point placement/polish details belong to L-3 (library UI) and the
  iOS slider/forward fixes to L-4, as agreed.
 
