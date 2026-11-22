@@ -25,6 +25,24 @@ const isAlreadyStoppedError = (error: unknown) => {
   )
 }
 
+/**
+ * Terminal egress statuses — most importantly EGRESS_LIMIT_REACHED, which is
+ * final: LiveKit will not accept a stopEgress for an egress that ended on its
+ * own (e.g. via the three-hour file-output cap). The row must be finalized
+ * instead of surfacing a stop error.
+ */
+const isTerminalEgressError = (error: unknown) => {
+  const message = String((error as { message?: string })?.message ?? error).toLowerCase()
+  const status = (error as { status?: string })?.status
+  const statusText = typeof status === 'string' ? status.toLowerCase() : ''
+
+  return (
+    isAlreadyStoppedError(error) ||
+    message.includes('egress_limit_reached') ||
+    statusText.includes('egress_limit_reached')
+  )
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -89,7 +107,7 @@ serve(async (req) => {
     try {
       await egressClient.stopEgress(recordingEgressId)
     } catch (error) {
-      if (!isAlreadyStoppedError(error)) {
+      if (!isTerminalEgressError(error)) {
         console.error('stop egress error:', error)
         return json({
           error: 'Could not stop LiveKit recording',

@@ -185,7 +185,7 @@ Tracked in `specs/features/recording-reliability/INDEX.md`.
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; update the row instead of returning 502 | Planned |
+| MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; update the row instead of returning 502 | Implemented (2026-11-22) |
 | MF-2 | Add `egress_ended` webhook with LiveKit signature validation, idempotency, service-role writes | Planned |
 | MF-3 | Stop every active recording for a podcast when the session ends | Planned |
 | MF-4 | Unique index on `egress_id`; `part_number` / segment labels for multi-part sessions | Planned |
@@ -290,20 +290,21 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 ### Recording Rotation
 
-**Status:** Deferred on 2026-11-22.
+**Status:** Decided on 2026-11-22 — webhook-driven rotation chosen.
 
 The three-hour file-output egress cap means long sessions need more than one
 recording segment.
 
-Options considered:
+Decision:
 
-1. Webhook-driven rotation — recommended; needs host-presence guard and
-   idempotency.
+1. Webhook-driven rotation — chosen; needs host-presence guard and idempotency.
+   Phase 10 is implementing MF-1 first so terminal statuses finalize cleanly.
+
+Options previously considered:
+
 2. Stop at the cap, no rotation.
 3. App-side timer rotation.
 4. HLS — 12-hour limit; explored and not chosen.
-
-Do not implement until decided.
 
 ---
 

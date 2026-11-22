@@ -10,7 +10,7 @@ Tracked here while Phase 10 is small enough to implement directly.
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; update the row instead of returning 502 | Planned |
+| MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; update the row instead of returning 502 | Implemented (2026-11-22) |
 | MF-2 | Add `egress_ended` webhook with LiveKit signature validation, idempotency, service-role writes | Planned |
 | MF-3 | Stop every active recording for a podcast when the session ends | Planned |
 | MF-4 | Unique index on `egress_id`; `part_number` / segment labels for multi-part sessions | Planned |
@@ -29,7 +29,7 @@ Tracked here while Phase 10 is small enough to implement directly.
 
 ## Notes
 
-- MF-6 (session-aware host routing) is still not implemented as of 2026-11-22:
+- MF-1 (session-aware host routing) is still not implemented as of 2026-11-22:
   the live stream card and podcast layout key off `profile.role === "admin"`.
-- Automatic recording rotation (the decision behind the webhook-driven flow) is
-  deferred; see Phase 10 open decision in `specs/roadmap.md`.
+- Automatic recording rotation is decided (webhook-driven) as of 2026-11-22;
+  see Phase 10 open decision in `specs/roadmap.md`.
