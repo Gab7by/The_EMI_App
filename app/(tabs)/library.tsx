@@ -1,6 +1,8 @@
 import MiniPlayerBar from '@/components/recording/MiniPlayerBar'
 import RecordingItem from '@/components/recording/RecordingItem'
 import RecordingPlayerScreen from '@/components/recording/RecordingPlayerScreen'
+import { BibleReader } from '@/components/podcast/bibleReader'
+import { DEFAULT_BIBLE_TRANSLATION, type BibleTranslationId } from '@/lib/bible'
 import { getTabBarBottomOffset, TAB_BAR_HEIGHT } from '@/constants/tabs'
 import { useRecordingPlayer } from '@/hooks/useRecordingPlayer'
 import { deleteRecording, getRecordings, toggleRecordingPublish } from '@/lib/recording'
@@ -24,6 +26,10 @@ export default function LibraryScreen() {
     const queryClient = useQueryClient()
     const [showDisclaimer, setShowDisclaimer] = useState(!isAdmin)
     const [searchQuery, setSearchQuery] = useState('')
+    const [isBibleOpen, setIsBibleOpen] = useState(false)
+    const [bibleBookId, setBibleBookId] = useState<string | null>(null)
+    const [bibleChapter, setBibleChapter] = useState<number | null>(null)
+    const [bibleTranslation, setBibleTranslation] = useState<BibleTranslationId>(DEFAULT_BIBLE_TRANSLATION)
     const [playerVisible, setPlayerVisible] = useState(false)
     const [activeRecording, setActiveRecording] = useState<Recording | null>(null)
     const [visibleCount, setVisibleCount] = useState(isAdmin ? ADMIN_PAGE_SIZE : USER_PAGE_SIZE)
@@ -158,8 +164,18 @@ export default function LibraryScreen() {
                             </Text>
                         </View>
 
-                        <View className="h-11 w-11 items-center justify-center rounded-full bg-white/[0.06]">
-                            <MaterialCommunityIcons name="book-music-outline" size={20} color="#D7FF00" />
+                        <View className="flex-row items-center gap-3">
+                            <View className="h-11 w-11 items-center justify-center rounded-full bg-white/[0.06]">
+                                <MaterialCommunityIcons name="book-music-outline" size={20} color="#D7FF00" />
+                            </View>
+                            <Pressable
+                                onPress={() => setIsBibleOpen(true)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Read Bible"
+                                className="h-11 w-11 items-center justify-center rounded-full bg-white/[0.06]"
+                            >
+                                <MaterialCommunityIcons name="book-open-page-variant-outline" size={20} color="#D7FF00" />
+                            </Pressable>
                         </View>
                     </View>
 
@@ -303,6 +319,22 @@ export default function LibraryScreen() {
                         </ScrollView>
                     )}
                 </View>
+
+                {isBibleOpen && (
+                    <BibleReader
+                        visible={isBibleOpen}
+                        onClose={() => setIsBibleOpen(false)}
+                        bookId={bibleBookId}
+                        chapter={bibleChapter}
+                        onNavigate={(bookId, chapter) => {
+                            setBibleBookId(bookId)
+                            setBibleChapter(chapter)
+                        }}
+                        translation={bibleTranslation}
+                        onTranslationChange={setBibleTranslation}
+                        isHost={false}
+                    />
+                )}
 
                 {showMiniPlayer && activeRecording ? (
                     <MiniPlayerBar

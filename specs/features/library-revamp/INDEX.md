@@ -8,7 +8,7 @@
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| L-1 | Reuse the Bible already present in the podcast experience inside the library | Planned |
+| L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 | Implemented (2026-11-22) |
 | L-2 | Add books later; Bible reuse comes first because books are not ready now | Planned |
 | L-3 | Library UI changes | Planned |
 | L-4 | Library functionality fixes, including iOS slider and forward/seek behavior | Planned |
@@ -16,12 +16,11 @@
 
 ## Notes
 
-- The library will add books later; the Bible is already available in the podcast
-  and should be reused in the library rather than rebuilt.
-- iOS slider and forward/seek fixes belong to the library phase, but the library
-  should be set up properly by the recording functionality first.
-- Additional features are deferred; this phase currently owns only the two
-  requested streams (Bible/books reuse and library fixes).
+- The Library screen (`app/(tabs)/library.tsx`) now mounts the shared
+  `BibleReader` when opened from the header icon ("Read Bible"); the reader is
+  the same component the podcast screens use.
+- Entry-point placement/polish details belong to L-3 (library UI) and the
+ iOS slider/forward fixes to L-4, as agreed.
 
 ## Promotion rules
 
