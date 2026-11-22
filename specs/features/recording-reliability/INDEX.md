@@ -1,6 +1,6 @@
 # Phase 10 Index — Recording Reliability
 
-- **Phase status:** In progress (current)
+- **Phase status:** Done (serial MFs MF-1–MF-4 shipped, 2026-11-22)
 - **Phase:** Phase 10 — Recording Reliability (`specs/roadmap.md`)
 - **Index updated:** 2026-11-22
 
@@ -29,8 +29,11 @@ Tracked here while Phase 10 is small enough to implement directly.
 - Deployed 2026-11-22 on the live project (via Supabase MCP): migration
   `20261122120000_add_recording_part_number_and_unique_egress_id` applied;
   `livekit-stop-recording` v17 (verify_jwt true), `livekit-start-recording`
-  v16 (verify_jwt true), new `livekit-egress-ended` v1 (verify_jwt false).
-  LiveKit's webhook configuration must point `egressEnded` at the new function.
+  v16 (verify_jwt true), new `livekit-egress-ended` v1 (verify_jwt false),
+  new `livekit-reconcile-recordings` v6 (verify_jwt false) with
+  `pg_cron` + `pg_net` installed and a cron job `reconcile-recordings`
+  (`*/10 * * * *`). LiveKit's webhook configuration must point `egressEnded`
+  at the new function.
 - Automatic recording rotation is decided (webhook-driven) as of 2026-11-22; see
   Phase 10 open decision in `specs/roadmap.md`.
 - Session-aware host routing (MF-6) is still not implemented as of 2026-11-22: the
