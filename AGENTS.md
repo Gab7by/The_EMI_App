@@ -66,6 +66,12 @@ improvising.
 - The roadmap phase status is updated.
 - No security regression was introduced.
 
+## Agent Guardrails
+
+- Never implement without an explicit instruction from the user. Frames, plans,
+  questions, exploration, and decision summaries are analysis; implementation
+  follows only when the user explicitly directs it.
+
 ## Stop And Ask
 
 Ask before:
