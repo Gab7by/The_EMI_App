@@ -162,7 +162,9 @@ Conventions:
 - `guest` — no session, and the user explicitly chose to skip.
 - `signed-out` — no session and no stored guest choice.
 
-`useAuthStore(state => state.isGuest)` is the shared guest check.
+`useAuthStore(state => state.authStatus === 'guest')` is the shared guest
+check. Do not store a derived `isGuest` boolean in the store: a Zustand setter
+copies getters into stale values on the first update.
 
 ### Startup order
 
@@ -431,16 +433,17 @@ The custom plugins `plugins/with-foreground-service` and
 
 ### Current state
 
-- No Jest configuration or test suite exists yet.
-- `npm run lint` is the only automated quality script.
-- Type checking is run manually with `npx tsc --noEmit`.
+- Jest 29, `jest-expo` 54, and React Native Testing Library 13 are configured.
+- `npm test` runs 4 suites / 23 unit tests in under two seconds.
+- `npm run typecheck` and `npm run lint` are the other automated gates.
 - Edge functions are excluded from the root TypeScript project and are not
   currently type-checked in CI.
 - No CI pipeline is configured.
+- No component, route, RLS, or edge-function tests exist yet.
 
 ### Required baseline
 
-Add these development dependencies and scripts:
+These scripts are in `package.json`:
 
 ```json
 {
@@ -453,9 +456,9 @@ Add these development dependencies and scripts:
 }
 ```
 
-Use `jest-expo` as the preset and React Native Testing Library for component
-tests. Keep tests deterministic: mock Supabase and LiveKit; never call a live
-project or room from a unit test.
+Use `jest-expo` as the preset (see `jest.config.js`) and React Native Testing
+Library for component tests. Keep tests deterministic: mock Supabase and
+LiveKit; never call a live project or room from a unit test.
 
 ### What to test
 
@@ -633,7 +636,8 @@ Must state:
 These are recorded here so contributors do not mistake a gap for an
 intentional design:
 
-- No Jest or React Native Testing Library setup yet.
+- Component, route, RLS, and edge-function tests are still outstanding; the
+  first unit suite exists under `specs/features/testing-baseline/`.
 - No CI pipeline yet.
 - No egress webhook, recording reconciliation, or `duration_seconds` writer.
 - `livekit-stop-recording` lacks admin/host authorization and mishandles

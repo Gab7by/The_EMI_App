@@ -24,7 +24,9 @@ The target `package.json` scripts are:
 ```
 
 These are the checks a feature must pass before it is considered done. The Jest
-scripts do not exist yet in the repository; installing them is part of Phase 9.
+suite is configured in `jest.config.js` with the `jest-expo` preset; see
+`specs/features/testing-baseline/verification.md` for the current coverage.
+Component, route, RLS, and edge-function tests are still outstanding.
 
 ## Jest And React Native Testing Library
 

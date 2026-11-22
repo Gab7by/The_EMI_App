@@ -20,7 +20,9 @@ The shared guest check is:
 const isGuest = useAuthStore(state => state.authStatus === 'guest')
 ```
 
-Do not re-derive guest state from `session === null` inside a screen.
+Do not store a derived `isGuest` boolean on the store. Zustand merges state
+with `Object.assign`, which evaluates a getter once and then keeps the stale
+value. Do not re-derive guest state from `session === null` inside a screen.
 
 ## Startup Order
 

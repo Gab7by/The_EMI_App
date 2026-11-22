@@ -411,11 +411,21 @@ Status legend:
 - `npx tsc --noEmit` passes after correcting three type-definition drifts:
   chat `link_url`/`link_label` fields, the missing `Platform` import in the
   shared podcast component, and the `clearAuth(force)` signature.
+- Jest 29, `jest-expo` 54, and React Native Testing Library 13 are installed
+  and configured in `jest.config.js` with the `@/` alias.
+- `npm test`, `npm run typecheck`, and `npm run lint` are wired and pass.
+- Four unit suites cover formatters, playlist colors, auth schemas, and the
+  auth store state machine (23 tests). See
+  `specs/features/testing-baseline/verification.md`.
+- A latent bug was fixed: the store's `isGuest` getter went stale after the
+  first Zustand update. The unused field was removed and the docs now use the
+  `authStatus === 'guest'` selector.
 
 **Still open**
 
-- Install and configure Jest + `jest-expo` + React Native Testing Library.
-- Add the first unit and component tests.
+- Add component and route tests for `RecordingItem`, guest live cards, profile
+  variants, and route guards.
+- Add RLS and edge-function contract tests.
 - Add a CI workflow or an explicit pre-release local check.
 - Run the full manual QA matrix.
 
