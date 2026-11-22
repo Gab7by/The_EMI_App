@@ -26,7 +26,7 @@ planned after it.
 | 7 | Guest access | Done | 2026-10-13 → 2026-10-22 |
 | 8 | Security and data hygiene | Done, close-out folded into Phase 12 | 2026-10-18 → 2026-10-26 |
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
-| 10 | Recording reliability | In progress (current) | 2026-11-22 → |
+| 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
 | 11 | Library revamp | Planned (next) | — |
 | 12 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
@@ -165,9 +165,9 @@ planned after it.
 
 ---
 
-## Phase 10 — Recording Reliability (Current)
+## Phase 10 — Recording Reliability
 
-**Status:** In progress (current phase)
+**Status:** Done (current — serial MFs MF-1–MF-4 shipped)
 **Started:** 2026-11-22
 **Depends on:** Phase 8 security fixes, Phase 9 test baseline
 
@@ -188,7 +188,7 @@ Tracked in `specs/features/recording-reliability/INDEX.md`.
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
 | MF-2 | Egress lifecycle and rotation: `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap — **Implemented (2026-11-22)** |
 | MF-3 | Host control authorization and routing: host-only authorization for `livekit-stop-recording` (strict; admins not allowed) and session-aware routing | Implemented (2026-11-22) |
-| MF-4 | Reconciliation and duration writer: reconcile stuck recording rows and write `duration_seconds` | Planned |
+| MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22) |
 
 Mini-feature rule: small items are implemented directly and recorded complete in
 the phase `INDEX.md`; only items that grow into large features receive their own
@@ -220,9 +220,9 @@ status, chat, participants, and room lookup.
 The three-hour file-output egress cap means long sessions need more than one
 recording segment.
 
-Phase 10 is implementing MF-1 first so terminal statuses finalize cleanly; the
-webhook-driven rotation (Unit 2) remains the decided path. See the general
-"Open Decisions" section in `specs/roadmap.md` for the full record.
+Phase 10 shipped the serial MFs (MF-1–MF-4, 2026-11-22); the webhook-driven
+rotation remains the decided path. See the general "Open Decisions" section in
+`specs/roadmap.md` for the full record.
 
 ---
 

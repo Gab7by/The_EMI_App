@@ -142,7 +142,8 @@ after a rotation.
 
 ## Current Gaps
 
-- No reconciliation job for stuck `recording` rows that bypassed the webhook.
+- `livekit-reconcile-recordings` (MF-4) covers reconciliation; the 5–9 stuck
+  rows have been reconciled manually in 2026-11-22.
 - `livekit-stop-recording` has no admin/host authorization (MF-3).
 - `livekit-start-recording` checks admin but not whether the caller hosts that
   specific podcast.
