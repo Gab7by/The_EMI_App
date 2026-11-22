@@ -194,7 +194,7 @@ Mini-feature rule: small items are implemented directly and recorded complete in
 the phase `INDEX.md`; only items that grow into large features receive their own
 `frame.md` / `plan.md` / `verification.md` triad.
 
-**MF-6 — session-aware host routing (added 2026-11-22):** still **not done**.
+**MF-3 — session-aware host routing (unchanged since 2026-11-22):** still **not done**.
 `components/podcast/livestreamCard.tsx` routes anyone with
 `profile.role === "admin"` to the admin screen, and
 `app/(podcast)/_layout.tsx` guards with the same coarse check. It must be changed

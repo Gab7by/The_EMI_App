@@ -27,7 +27,7 @@ const STATUS_NAMES: Record<number, string> = {
 
 const statusName = (code: number): string => STATUS_NAMES[code] ?? `UNKNOWN_${code}`
 
-// Terminal statuses that should finalize the recording row.
+// Terminal statuses: row should be finalized.
 // EGRESS_LIMIT_REACHED (6) finalizes as completed and may rotate to a new part.
 const terminalStatus = (code: number): 'completed' | 'failed' | null => {
   switch (code) {
@@ -58,10 +58,10 @@ serve(async (req) => {
 
     let event: { event?: string; egressInfo?: Record<string, unknown> }
     try {
-      event = await receiver.receive(body, req.headers.get('Authorization') ?? undefined) as {
-        event?: string
-        egressInfo?: Record<string, unknown>
-      }
+      event = await receiver.receive(
+        body,
+        req.headers.get('Authorization') ?? undefined
+      ) as { event?: string; egressInfo?: Record<string, unknown> }
     } catch (err) {
       console.error('egress_ended webhook signature/parse error:', String(err))
       return json({ ok: false, error: 'Invalid webhook' }, 400)
@@ -77,47 +77,40 @@ serve(async (req) => {
       return json({ ok: false, error: 'Missing egressId' }, 400)
     }
 
-    const statusCode = Number(egressInfo.status ?? 0)
-    const status = statusName(statusCode)
-    const finalizedStatus = terminalStatus(statusCode)
-
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
 
-    const { data: recording, error: lookupError } = await supabase
+    const { data: recording } = await supabase
       .from('podcast_recordings')
-      .select('id, podcast_id, status, part_number, started_at')
+      .select('id, podcast_id, status, started_at')
       .eq('egress_id', egressId)
       .maybeSingle()
 
-    if (lookupError) {
-      console.error('egress_ended lookup error:', lookupError.message)
-      return json({ ok: false, error: 'Lookup error' }, 500)
-    }
-
     // Idempotent: row already finalized or not found.
     if (!recording || recording.status !== 'recording') {
-      return json({ ok: true, action: 'ignored', egressId, status })
+      return json({ ok: true, action: 'ignored', egressId })
     }
 
-    const podcastId = recording.podcast_id
-    const now = new Date().toISOString()
+    const statusCode = Number(egressInfo.status ?? 0)
+    const status = statusName(statusCode)
+    const finalizedStatus = terminalStatus(statusCode)
+
     let action = 'ignored'
 
     if (finalizedStatus) {
+      const now = new Date().toISOString()
       const updatePayload: Record<string, unknown> = {
         status: finalizedStatus,
         ended_at: now,
       }
 
-      // Write duration_seconds when we have a start time.
-      if (recording.started_at) {
-        const startMs = Date.parse(recording.started_at)
-        if (!Number.isNaN(startMs)) {
-          updatePayload.duration_seconds = Math.max(0, Math.floor((Date.parse(now) - startMs) / 1000))
-        }
+      // Write duration_seconds when LiveKit gave us an end timestamp.
+      const endedAtMs = Number(egressInfo.endedAt ?? 0)
+      const startedAtMs = recording.started_at ? Date.parse(recording.started_at) : NaN
+      if (Number.isFinite(endedAtMs) && endedAtMs > 0 && !Number.isNaN(startedAtMs)) {
+        updatePayload.duration_seconds = Math.max(0, Math.floor((endedAtMs * 1000 - startedAtMs) / 1000))
       }
 
       const { error: updateError } = await supabase
@@ -139,20 +132,20 @@ serve(async (req) => {
         const { data: live } = await supabase
           .from('live_podcasts')
           .select('id, host_id, status, livekit_room_name')
-          .eq('id', podcastId)
+          .eq('id', recording.podcast_id)
           .maybeSingle()
 
         if (live && live.status === 'live' && live.host_id) {
           const { data: parts } = await supabase
             .from('podcast_recordings')
             .select('part_number')
-            .eq('podcast_id', podcastId)
+            .eq('podcast_id', live.id)
             .order('part_number.desc')
             .limit(1)
 
           const nextPartNumber = (parts?.[0]?.part_number ?? 0) + 1
-          const filePath = `${podcastId}/${Date.now()}.ogg`
-          const roomName = (egressInfo.roomName as string) || live.livekit_room_name || ''
+          const filePath = `${live.id}/${Date.now()}.ogg`
+          const roomName = String(egressInfo.roomName ?? live.livekit_room_name ?? '')
 
           const egressClient = new EgressClient(
             Deno.env.get('LIVEKIT_URL')!,
@@ -185,7 +178,7 @@ serve(async (req) => {
           const { error: insertError } = await supabase
             .from('podcast_recordings')
             .insert({
-              podcast_id: podcastId,
+              podcast_id: live.id,
               egress_id: startedEgress.egressId,
               file_path: filePath,
               status: 'recording',
@@ -210,7 +203,7 @@ serve(async (req) => {
       console.warn('egress_ended: non-terminal status', { egressId, status })
     }
 
-    return json({ ok: true, action, egressId, podcastId, status })
+    return json({ ok: true, action, egressId, podcastId: recording.podcast_id, status })
   } catch (error) {
     console.error('egress-ended webhook error:', String(error))
     return json({ ok: false, error: 'Internal server error' }, 500)
