@@ -11,10 +11,9 @@ Tracked here while Phase 10 is small enough to implement directly.
 | Mini feature | Scope | Status |
 |---|---|---|
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
-| MF-2 | Egress lifecycle and rotation: add the `egress_ended` webhook (LiveKit signature validation, idempotency, service-role writes), stop every active recording at session end, and add a unique `egress_id` index with `part_number` segment labels | Planned (next) |
-| MF-5 | Admin/host authorization for `livekit-stop-recording` | Planned |
-| MF-6 | Session-aware host routing | Planned |
-| MF-7 | Reconciliation of stuck rows and write of `duration_seconds` | Planned |
+| MF-2 | Egress lifecycle and rotation: add the `egress_ended` webhook, stop every active recording at session end, unique `egress_id` index and `part_number` segment labels | Planned (next) |
+| MF-3 | Host control authorization and routing: admin/host authorization for `livekit-stop-recording` and session-aware routing | Planned |
+| MF-4 | Reconciliation and duration writer: reconcile stuck recording rows and write `duration_seconds` | Planned |
 
 ## Promotion rules
 
