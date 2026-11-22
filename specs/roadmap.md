@@ -179,32 +179,17 @@ status, returns 502 before updating the row, and leaves stuck `recording` rows.
 There is no `egress_ended` webhook, reconciliation job, or `duration_seconds`
 writer.
 
-### Scope — work units
+### Scope — mini features
 
-Phase 10 was re-scoped after the mini-feature review: related small items were
-squashed into larger work units. Tracked in `specs/features/recording-reliability/INDEX.md`.
+Tracked in `specs/features/recording-reliability/INDEX.md`.
 
-### Unit 1 — Recording finalization reliability
-
-| Item | Scope | Status |
+| Mini feature | Scope | Status |
 |---|---|---|
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
-| MF-3 | Stop every active recording for a podcast when the session ends | Planned |
-| MF-7 | Reconciliation of stuck rows and write of `duration_seconds` | Planned |
-
-### Unit 2 — Egress lifecycle and rotation
-
-| Item | Scope | Status |
-|---|---|---|
-| MF-4 | Unique index on `egress_id`; `part_number` / segment labels | Planned |
-| MF-2 | Add `egress_ended` webhook with LiveKit signature validation, idempotency, service-role writes | Planned (next) |
-
-### Unit 3 — Host control authorization and routing
-
-| Item | Scope | Status |
-|---|---|---|
+| MF-2 | Egress lifecycle and rotation: add the `egress_ended` webhook (LiveKit signature validation, idempotency, service-role writes), stop every active recording at session end, and add a unique `egress_id` index with `part_number` segment labels | Planned (next) |
 | MF-5 | Admin/host authorization for `livekit-stop-recording` | Planned |
 | MF-6 | Session-aware host routing | Planned |
+| MF-7 | Reconciliation of stuck rows and write of `duration_seconds` | Planned |
 
 Mini-feature rule: small items are implemented directly and recorded complete in
 the phase `INDEX.md`; only items that grow into large features receive their own
