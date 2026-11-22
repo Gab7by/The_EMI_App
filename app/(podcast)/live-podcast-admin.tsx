@@ -25,6 +25,7 @@ import { useHostRooom } from "@/hooks/useHostRoom";
 import { useLiveRoomSnapshot } from "@/hooks/useLiveRoomSnapshot";
 import { useRoomChat } from "@/hooks/useRoomChat";
 import { useRoomSignals } from "@/hooks/useRoomSignals";
+import { supabase } from "@/lib/supabase";
 import { hapticMedium } from "@/lib/haptics";
 import { BACKGROUND_MUSIC_DEFAULT_VOLUME, PODCAST_MIC_CAPTURE_OPTIONS } from "@/lib/livekit-audio";
 import { approveSpeaker, muteSpeaker, revokeSpeaker, sendBackgroundChangedSignal, sendBibleNavigation, sendSessionEnded } from "@/lib/livekit-signals";
@@ -132,6 +133,38 @@ const AdminLivePodcast = () => {
   const connectionState = useLiveKitStore(state => state.connectionState)
 
   const profile = useAuthStore(state => state.profile)
+
+  // MF-3: deep links to the admin screen — the caller must be the host of the
+  // podcast. Non-hosts are redirected to the member screen.
+  useEffect(() => {
+    let cancelled = false
+    if (profile && id) {
+      supabase
+        .from('live_podcasts')
+        .select('id, host_id')
+        .eq('id', id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (cancelled) return
+          if (!data || data.host_id !== profile.id) {
+            router.replace({
+              pathname: '/(podcast)/live-podcast-member',
+              params: {
+                id,
+                title,
+                playlist,
+                hostId,
+                hostName,
+                hostPictureUrl,
+                livekitRoomName,
+                coverImageUrl,
+              },
+            })
+          }
+        })
+    }
+    return () => { cancelled = true }
+  }, [profile, id, router, title, playlist, hostId, hostName, hostPictureUrl, livekitRoomName, coverImageUrl])
   const { data: musicTracks = [], isLoading: isLoadingMusicTracks } = useBackgoundMusicQuery()
   const {
     data: activeParticipants = [],

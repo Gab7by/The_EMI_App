@@ -20,13 +20,14 @@ const LiveStreamCard = ({
 }:LiveStreamCardType) => {
 
     const profile = useAuthStore(state => state.profile)
-    const isAdmin = profile?.role === "admin"
+    const isHost = profile?.id === hostId
 
     const router = useRouter()
 
     const goToLiveStream = useCallback(() => {
         hapticMedium()
-        if(isAdmin) router.push(
+        // Guests and non-hosts get the member screen
+        if(isHost) router.push(
             {
                 pathname: "/(podcast)/live-podcast-admin",
                 params: {
@@ -56,7 +57,7 @@ const LiveStreamCard = ({
                 }
             }
         )
-    }, [coverImageUrl, hostId, hostName, hostPictureUrl, id, isAdmin, livekitRoomName, playlist, router, title])
+    }, [coverImageUrl, hostId, hostName, hostPictureUrl, id, isHost, livekitRoomName, playlist, router, title])
 
     return (
         <Pressable onPress={goToLiveStream} className="overflow-hidden rounded-[24px] border border-white/10 bg-[#10321D] active:opacity-90">

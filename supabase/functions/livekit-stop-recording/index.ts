@@ -65,6 +65,13 @@ serve(async (req) => {
       return json({ error: 'Unauthorized' }, 401)
     }
 
+    // MF-3 uses service-role reads: the caller is the host, and `podcast_recordings`
+    // rows in `status = 'recording'` are not SELECTable by non-admins via RLS.
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    )
+
     const { egressId, podcastId } = await req.json()
 
     if (!podcastId && !egressId) {
@@ -78,7 +85,7 @@ serve(async (req) => {
       recordingEgressIds.push(egressId)
     } else if (podcastId) {
       // Session end: stop every active recording for the podcast.
-      const { data: activeRecordings, error: activeRecordingError } = await supabase
+      const { data: activeRecordings, error: activeRecordingError } = await supabaseAdmin
         .from('podcast_recordings')
         .select('egress_id')
         .eq('podcast_id', podcastId)
@@ -96,6 +103,46 @@ serve(async (req) => {
 
     if (recordingEgressIds.length === 0) {
       return json({ success: true, stopped: false, reason: 'No active recording' })
+    }
+
+    // MF-3: strict authorization — the caller must be the host of every
+    // targeted podcast. Admins alone are NOT allowed for stop.
+    const { data: targetRecordings, error: targetRecordingsError } = await supabaseAdmin
+      .from('podcast_recordings')
+      .select('id, podcast_id')
+      .in('egress_id', recordingEgressIds)
+
+    if (targetRecordingsError) {
+      console.error('target recordings lookup error:', targetRecordingsError.message)
+      return json({ error: 'Could not authorize stop request', details: targetRecordingsError.message }, 500)
+    }
+
+    const targetPodcastIds = [...new Set((targetRecordings ?? []).map((row) => row.podcast_id))]
+
+    if (targetPodcastIds.length === 0) {
+      return json({ error: 'Unauthorized', details: 'No target recordings found for authorization check.' }, 403)
+    }
+
+    const { data: targetPodcasts, error: targetPodcastsError } = await supabaseAdmin
+      .from('live_podcasts')
+      .select('id, host_id')
+      .in('id', targetPodcastIds)
+
+    if (targetPodcastsError) {
+      console.error('target podcasts lookup error:', targetPodcastsError.message)
+      return json({ error: 'Could not authorize stop request', details: targetPodcastsError.message }, 500)
+    }
+
+    const hostById = new Map((targetPodcasts ?? []).map((row) => [row.id, row.host_id] as const))
+
+    for (const podcastId of targetPodcastIds) {
+      const hostId = hostById.get(podcastId)
+      if (!hostId || hostId !== user.id) {
+        return json({
+          error: 'Unauthorized',
+          details: 'Only the host of this recording can stop it.',
+        }, 403)
+      }
     }
 
     const egressClient = new EgressClient(
@@ -125,7 +172,7 @@ serve(async (req) => {
       }
     }
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await supabaseAdmin
       .from('podcast_recordings')
       .update({
         status: 'completed',
@@ -141,7 +188,7 @@ serve(async (req) => {
         message.includes('schema cache')
 
       if (shouldRetryWithoutEndedAt) {
-        const { error: fallbackError } = await supabase
+        const { error: fallbackError } = await supabaseAdmin
           .from('podcast_recordings')
           .update({ status: 'completed' })
           .in('egress_id', recordingEgressIds)
