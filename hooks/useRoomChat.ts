@@ -67,7 +67,6 @@ export const useRoomChat = (
     useEffect(() => {
         const loadHistory = async () => {
             setIsLoading(true)
-            console.log("[useRoomChat] loadHistory started", { podcastId, currentUserId })
 
             const { data, error } = await supabase
                 .from('live_podcast_messages')
@@ -86,8 +85,6 @@ export const useRoomChat = (
                 setIsLoading(false)
                 return
             }
-
-            console.log("[useRoomChat] loadHistory fetched messages", { count: data.length })
 
             // Batch-resolve reply previews for every message that references
             // another message, so the "Replying to …" banner shows even for
@@ -129,7 +126,6 @@ export const useRoomChat = (
                 }))
             )
             setIsLoading(false)
-            console.log("[useRoomChat] loadHistory completed", { messageCount: data.length })
         }
 
         loadHistory()
@@ -421,45 +417,22 @@ export const useRoomChat = (
      * message is older than 10 minutes, we do NOT make the API call at all.
      */
     const editMessage = useCallback(async (message: LiveMessage, newContent: string): Promise<ChatActionResult> => {
-        console.log("[useRoomChat] editMessage called", {
-            messageId: message.id,
-            currentUserId,
-            newContent,
-            roomConnected: !!room,
-            fullMessage: message,
-        })
-
         if (!room) return { ok: false, error: "Not connected to the live room." }
         if (!newContent.trim()) return { ok: false, error: "Message is empty." }
         if (message.message_type === 'system' || message.message_type === 'link') return { ok: false, error: "This message type cannot be edited." }
 
         const validUuid = isUuid(message.id)
-        console.log("[useRoomChat] editMessage uuid check", { validUuid, messageId: message.id })
         if (!validUuid) {
             return { ok: false, error: "This message can't be edited — it was sent by an older version of the app." }
         }
 
         const createdAt = new Date(message.created_at).getTime()
         const ageMs = Date.now() - createdAt
-        console.log("[useRoomChat] editMessage time check", {
-            createdAt,
-            ageMs,
-            editWindowMs: EDIT_WINDOW_MS,
-            withinWindow: !Number.isNaN(createdAt) && ageMs <= EDIT_WINDOW_MS,
-            created_atRaw: message.created_at,
-        })
         if (!Number.isNaN(createdAt) && ageMs > EDIT_WINDOW_MS) {
             return { ok: false, error: "You can only edit a message within 10 minutes of sending it." }
         }
 
         const editedAt = new Date().toISOString()
-
-        console.log("[useRoomChat] editMessage calling supabase update", {
-            id: message.id,
-            senderId: currentUserId,
-            editTransport: 'database RPC with direct-update fallback',
-            updatePayload: { content: newContent.trim(), edited_at: editedAt },
-        })
 
         // The RPC makes the ownership and edit-window checks inside
         // PostgreSQL. Fall back only while an older backend is being deployed.
@@ -485,14 +458,6 @@ export const useRoomChat = (
         }
 
         const updatedMessage = Array.isArray(data) ? data[0] ?? null : data
-        console.log("[useRoomChat] editMessage supabase result", {
-            data: updatedMessage,
-            error,
-            errorCode: error?.code ?? null,
-            errorDetails: error?.details ?? null,
-            errorHint: error?.hint ?? null,
-            matchedRows: updatedMessage ? 1 : 0,
-        })
 
         if (error) {
             console.error("[useRoomChat] editMessage failed with error:", {
@@ -518,12 +483,6 @@ export const useRoomChat = (
             )
             return { ok: false, error: "Message not found or you don't have permission to edit it." }
         }
-
-        console.log("[useRoomChat] editMessage succeeded, broadcasting EDIT_MESSAGE", {
-            messageId: message.id,
-            newContent: newContent.trim(),
-            editedAt,
-        })
 
         setMessages(prev => prev.map(msg =>
             msg.id === message.id
@@ -599,35 +558,20 @@ export const useRoomChat = (
 
     const canEditMessage = useCallback((message: LiveMessage) => {
         if (message.message_type === 'system' || message.message_type === 'link') {
-            console.log("[useRoomChat] canEditMessage: false (system message)", { id: message.id })
             return false
         }
         if (!isUuid(message.id)) {
-            console.log("[useRoomChat] canEditMessage: false (not a valid UUID)", { id: message.id })
             return false
         }
         if (currentUserId !== message.sender_id) {
-            console.log("[useRoomChat] canEditMessage: false (not own message)", {
-                id: message.id,
-                currentUserId,
-                senderId: message.sender_id,
-            })
             return false
         }
 
         const createdAt = new Date(message.created_at).getTime()
         if (Number.isNaN(createdAt)) {
-            console.log("[useRoomChat] canEditMessage: false (invalid created_at)", { id: message.id, created_at: message.created_at })
             return false
         }
-        const withinWindow = Date.now() - createdAt <= EDIT_WINDOW_MS
-        console.log("[useRoomChat] canEditMessage", {
-            id: message.id,
-            withinWindow,
-            ageMs: Date.now() - createdAt,
-            editWindowMs: EDIT_WINDOW_MS,
-        })
-        return withinWindow
+        return Date.now() - createdAt <= EDIT_WINDOW_MS
     }, [currentUserId])
 
     const addSystemMessage = useCallback((content: string) => {
@@ -662,7 +606,6 @@ export const useRoomChat = (
         // LiveKit can emit a disconnect alongside a track cleanup event. Keep
         // one durable room event for a participant transition, not two.
         if (lastSentAt && now - lastSentAt < 5_000) {
-            console.log('[useRoomChat] Deduplicated system room event', { key, content })
             return { ok: true }
         }
         recentSystemEventsRef.current.set(key, now)

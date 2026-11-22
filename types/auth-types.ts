@@ -27,7 +27,7 @@ export type AuthType  = {
     profile: Profile | null;
     setSession: (session: Session | null) => void;
     fetchProfile: (userId: string) => Promise<void>;
-    clearAuth: () => void;
+    clearAuth: (force?: boolean) => void;
     enterGuestMode: () => Promise<void>;
     restoreGuestChoice: () => Promise<void>;
 }

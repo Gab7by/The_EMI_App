@@ -140,6 +140,9 @@ export type LiveMessage = {
   sender_avartar_url: string | null
   content: string 
   message_type: MessageType
+  /** Set when message_type is 'link'. Null/absent for other message types. */
+  link_url?: string | null
+  link_label?: string | null
   created_at: string
   reply_to_id: string | null
   reply_preview: ReplyPreview | null

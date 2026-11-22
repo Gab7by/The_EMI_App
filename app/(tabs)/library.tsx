@@ -5,7 +5,6 @@ import { getTabBarBottomOffset, TAB_BAR_HEIGHT } from '@/constants/tabs'
 import { useRecordingPlayer } from '@/hooks/useRecordingPlayer'
 import { deleteRecording, getRecordings, toggleRecordingPublish } from '@/lib/recording'
 import { useAuthStore } from '@/store/authStore'
-import { useJoinMenorah } from '@/lib/join-menorah'
 import type { Recording } from '@/types/podcast-types'
 // playlist filters removed per request; search-only
 import { MaterialCommunityIcons } from '@expo/vector-icons'
@@ -21,8 +20,6 @@ const ADMIN_PAGE_SIZE = 20
 export default function LibraryScreen() {
     const profile = useAuthStore((state) => state.profile)
     const isAdmin = profile?.role === 'admin'
-    const isGuest = useAuthStore((state) => state.authStatus === 'guest')
-    const joinMenorah = useJoinMenorah()
     const insets = useSafeAreaInsets()
     const queryClient = useQueryClient()
     const [showDisclaimer, setShowDisclaimer] = useState(!isAdmin)
@@ -34,12 +31,7 @@ export default function LibraryScreen() {
 
     const { data: recordings = [], isLoading, refetch, isRefetching } = useQuery({
         queryKey: ['recordings', isAdmin ? 'admin' : 'member'],
-        queryFn: async () => {
-          console.log('[Library] Fetching recordings for:', isAdmin ? 'admin' : (isGuest ? 'guest' : 'member'), { isAdmin, isGuest, profile: !!profile })
-          const result = await getRecordings(isAdmin, visibleCount, 0)
-          console.log('[Library] Got recordings:', result.length, result)
-          return result
-        },
+        queryFn: () => getRecordings(isAdmin, visibleCount, 0),
         staleTime: 5 * 60 * 1000,
     })
 
