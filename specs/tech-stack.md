@@ -565,11 +565,40 @@ A feature is done only when:
 7. The OTA channel is verified.
 8. The release and any known gaps are recorded in the roadmap.
 
-## 13. Feature Triad Requirements
+## 13. Feature Organization And Triads
 
-Every feature lives in `specs/features/<slug>/` and has three artifacts.
+From Phase 10 onward, feature organization uses phase directories and phase
+indexes.
 
-### `frame.md`
+### Phase directories
+
+Each phase lives in its own directory:
+
+- Phase 10: `specs/features/recording-reliability/`
+- Phase 11: `specs/features/library-revamp/`
+- Phase 12: `specs/features/data-storage-cleanup/`
+- Future phases: `specs/features/<phase-slug>/`
+
+### Phase index
+
+Each phase directory starts with an `INDEX.md` that tracks the phase's mini
+features, their status, and whether they are small or growing.
+
+### Big features
+
+A big feature that needs the full process has its own subdirectory with the
+triad: `frame.md`, `plan.md`, `verification.md`.
+
+### Mini and small features
+
+Small features are implemented directly and recorded complete in the phase
+`INDEX.md`. They do not require their own triad.
+
+### Triad requirements
+
+Every big feature has three artifacts.
+
+#### `frame.md`
 
 Must state:
 
@@ -613,6 +642,17 @@ Must state:
 - Historical specs migrated from `tasks/` keep their original frame and plan;
   their verification record describes the current state, including anything
   that was later superseded.
+
+### Mini feature completion
+
+A mini feature is complete when:
+
+- its implementation is done;
+- tests, typecheck, and lint pass as applicable;
+- its behavior is recorded in the phase `INDEX.md`.
+
+A mini feature that later grows into a large effort is promoted to a dedicated
+subdirectory with the triad.
 
 ## 14. Tooling And Dependency Rules
 

@@ -57,7 +57,8 @@ improvising.
 
 ## Definition Of Done
 
-- `frame.md`, `plan.md`, and `verification.md` exist and are current.
+- `frame.md`, `plan.md`, and `verification.md` exist and are current, or the
+  feature is a mini feature recorded complete in its phase `INDEX.md`.
 - Tests cover the new logic and the guest/member/admin branches.
 - `npm test`, `npm run typecheck`, and `npm run lint` pass.
 - The relevant manual QA rows are checked.

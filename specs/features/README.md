@@ -90,6 +90,21 @@ behavior that was later superseded.
 - `guest-data-access/`
 - `guest-ui-and-join-prompts/`
 
+---
+
+## Phase Indexes (From Phase 10 Onward)
+
+Starting with Phase 10, phase directories use an `INDEX.md` to track their mini
+features.
+
+- Phase 10 — `specs/features/recording-reliability/INDEX.md`
+- Phase 11 — `specs/features/library-revamp/INDEX.md`
+- Phase 12 — `specs/features/data-storage-cleanup/INDEX.md`
+
+A big feature gets its own subdirectory with a full triad. A mini or small
+feature is implemented directly and recorded complete in the phase index. See
+`specs/tech-stack.md` → "Feature Organization And Triads".
+
 ## Related Documents
 
 - `specs/mission.md` — product intent and success.
