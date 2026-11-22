@@ -18,25 +18,29 @@ reader for this app than a WebView+pdf.js stack.
 
 ## Outcome
 
-- Admin can open an upload flow and pick a PDF file.
-- Admin supplies the book name (input, default = file name).
-- Category is fixed to the v1 enum value `religious_book`.
-- The PDF is stored in Supabase Storage bucket `books` (authenticated-read,
-  admin-only policy; no anonymous access) and the `books` row records
-  `storage_path`, `size_bytes`.
-- Library lists uploaded books (name, size, date) and opens the PDF in an
-  embedded PDF reader built with `react-native-pdf-jsi` when tapped.
-- Admins can’t see/upload books; guests can’t; members don’t upload.
+- Admins can see and upload books.
+- Members can see and read books — tapping a book opens the PDF reader.
+- Guests can see books in the Library (metadata: name, size, date), but cannot
+  read them — tapping a book routes to the shared Join flow, same as
+  recordings.
+- The Library offers a way to switch between Books and Sermons (see "Open
+  decisions" for placement and default).
+- Only admins upload; members and guests cannot upload.
 
 ## Scope
 
 **Backend (Supabase):**
 - New bucket `books` (Dashboard) — authenticated read, admin-only write.
-- Migration: `books` table with `name text not null`, `category books_category`,
-  `storage_path text unique`, `size_bytes bigint`, `created_at`.
-- New enum type `books_category` with one value `religious_book`.
-- RLS: `select` to authenticated for reads; `insert` restricted to admins.
-- Storage policy: `insert`/`update`/`delete` to authenticated only if admin.
+- Migration: `books` table with `name text not null`, `category text`
+  (nullable — uploads store `null` for now; a category value set later when
+  we have real user-driven categories), `storage_path text unique`,
+  `size_bytes bigint`, `created_at`.
+- No enum yet; `books.category` is nullable today.
+- RLS: `select` to `public` for books (guests see metadata like recordings);
+  `insert` restricted to admins.
+- Storage policy: `insert`/`update`/`delete` on the `books` bucket to
+  authenticated-users-who-are-admins; reads allowed for members+admins (the
+  PDF modal never runs for guests).
 
 **Upload UI (admin, Library):**
 - "Upload book" button in the Library header area (admin only).
@@ -46,10 +50,19 @@ reader for this app than a WebView+pdf.js stack.
   under `books/<uuid>.pdf` or `<category>/<uuid>.pdf`.
 
 **Library UI:**
-- Books section in the Library (new subsection below Sermons, e.g. "Books").
-- Book card: name, size, uploaded date, tap to open.
+- Switcher near the "Sermons" title on the Library screen: tapping swaps
+  between the Sermons view (recordings list) and the Books view.
+- Default view when Library opens: **Sermons** (current behavior first).
+- Books view: books list (name, size, uploaded date), tap to open.
+- Guest behavior: guests see the books (metadata) in the Books view; tapping
+  routes to the shared Join flow, same as recordings — guests cannot open or
+  read.
 - PDF modal using `react-native-pdf-jsi`’s `PdfView` (page navigation + zoom +
-  toolbar-ish controls; styling consistent with the app).
+  styling consistent with the app) — shown to members and admins only.
+- Upload UI: admin-only. "Upload book" button; `expo-document-picker`;
+  name input (default = file name); upload via `@supabase/storage-js`
+  (`expo-file-system` for picked files), `storage_path` = `books/<uuid>.pdf`;
+  `category = null`.
 
 ## Out Of Scope
 
@@ -58,9 +71,8 @@ reader for this app than a WebView+pdf.js stack.
 - Book thumbnails (PDF text extraction for thumbnails is deferred).
 - AI text extraction / semantic summary of books.
 - Searching inside books.
-- Additional categories beyond `religious_book` (planned follow-up —
-  `books_category` enum will get `study_guide`, `story`, … as we learn from
-  users; no migration until we have values).
+- Additional categories are out of scope for now (`category` is nullable; the
+  later "multiple categories" decision lives in the roadmap backlog).
 - Per-user library view (books are app-wide; admin-uploaded for now).
 
 ## Constraints
@@ -93,9 +105,13 @@ reader for this app than a WebView+pdf.js stack.
   set the name, and tap Upload.
 - A row appears in the Library books list (name, size, date).
 - Tapping the book opens the PDF modal; page navigation works; PDF renders.
-- RLS: a signed-in non-admin receives `403` (or empty) on `books` insert;
-  anonymous receives `403` on all writes; all selects work for any signed-in
-  user (guests can’t — guests can’t see Library at all; members see the books).
+- RLS: a signed-in non-admin gets `403` on `books` insert; anonymous gets
+  `403` on all writes; all selects work for any signed-in user, so **guests
+  see books in the Library (metadata)**; members can open and read books;
+  guests tapping a book get the Join prompt.
+- Storage: admin uploads succeed; `getDownloadUrl('books/<uuid>.pdf')` works
+  for members+admins; guests have no storage access (modal blocked before
+  downloading).
 
 ## Risks & Open Questions
 
