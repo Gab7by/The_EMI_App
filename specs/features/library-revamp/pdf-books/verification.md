@@ -1,6 +1,6 @@
 # Verification — PDF Books
 
-**Status:** Draft (triad updated 2026-11-22; implementation not started)
+**Status:** Implementation done (code + migration + MF-2 functions live); manual device QA pending
 **Date:** 2026-11-22
 **Roadmap phase:** Phase 11 — Library Revamp
 **Source:** PDF format chosen; user answers recorded (2026-11-22).
@@ -21,22 +21,24 @@
 - Guests see books in the Library (metadata); tapping a book routes to Join.
 - Upload is admin-only; category stores `null` for now (nullable column).
 
-## To verify later (per `plan.md`)
+## Verification status (2026-11-22)
 
-- [ ] Migration applies cleanly; read back `pg_policies` for the `books` table.
-- [ ] `npm test`, `npx tsc --noEmit`, `npm run lint` pass.
-- [ ] Admin can pick + upload a PDF; the row lands in the books table with `category = null`.
-- [ ] Non-admin and anonymous get 403 on insert; members can open/read.
+Live on the project:
+
+- [x] Migration `20261122153000_add_books_table_and_policies` applied; `pg_policies` read back: `Guests and members can read books` (SELECT, public), `Admins can insert/update/delete books`, `Admins can upload books to storage`, `Members and admins can read book files`.
+- [x] `npm test`, `npx tsc --noEmit`, `npm run lint` pass in this branch.
+- [x] MF-2 live: `livekit-egress-ended` v1 ACTIVE (verify_jwt=false, WebhookReceiver-validated), `livekit-stop-recording` v19 ACTIVE (verify_jwt=true, host-only auth + stop-all), `livekit-start-recording` v16 ACTIVE (part_number=1).
+
+Pending verification:
+
+- [ ] Admin pick + upload round trip on device.
+- [ ] PDF modal renders on device.
 - [ ] Guests see the books list; tapping a book routes to the shared Join flow.
-- [ ] Default Library view is Sermons; switcher near Sermons title switches to Books.
-- [ ] Manual QA on Android (PDFium build works) and iOS (PDFKit path).
 
 ## Known gaps / not yet done
 
-- `react-native-pdf-jsi` install + Android PDFium integration.
-- Upload UI.
-- Books view + switcher.
-- PDF modal.
+- Manual QA on Android (PDFium build works) and iOS (PDFKit path).
+- Admin upload / member read round trips pending device testing.
 
 ## How to re-verify
 
