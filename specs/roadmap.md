@@ -187,7 +187,7 @@ Tracked in `specs/features/recording-reliability/INDEX.md`.
 |---|---|---|
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
 | MF-2 | Egress lifecycle and rotation: `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap — **Implemented (2026-11-22)** |
-| MF-3 | Host control authorization and routing: host-only authorization for `livekit-stop-recording` (strict; admins not allowed) and session-aware routing | Implemented (2026-11-22) |
+| MF-3 | Host control authorization and routing: host-only authorization for `livekit-stop-recording` (strict; admins not allowed); session-aware routing (MF-6) — authorization implemented 2026-11-22, routing still planned | Partial (2026-11-22) |
 | MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22) |
 
 Mini-feature rule: small items are implemented directly and recorded complete in
