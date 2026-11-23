@@ -224,9 +224,8 @@ rotation remains the decided path. See the general "Open Decisions" section in
 
 ## Phase 11 — Library Revamp (Next)
 
-**Status:** Planned (next)
-**Depends on:** Phase 10. The library should be set up properly by the recording
-functionality before or alongside the revamp.
+**Status:** Partial — L-1, L-2 done; L-3, L-4, L-5 open
+**Depends on:** Phase 10 (done)
 
 ### Problem
 
@@ -239,8 +238,8 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| L-1 | Reuse the Bible already present in the podcast experience inside the library | Planned |
-| L-2 | Add books later; Bible reuse comes first because books are not ready now | Planned |
+| L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
+| L-2 | PDF books (admin upload + Library list/open PDF, `react-native-pdf-jsi`) — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-3 | Library UI changes | Planned |
 | L-4 | Library functionality fixes, including iOS slider and forward/seek behavior | Planned |
 | L-5 | Additional features | Planned (later; out of scope for now) |
