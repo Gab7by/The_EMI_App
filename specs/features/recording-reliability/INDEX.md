@@ -12,7 +12,7 @@ Tracked here while Phase 10 is small enough to implement directly.
 |---|---|---|
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
 | MF-2 | Egress lifecycle and rotation: added `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap (all implemented 2026-11-22) | Implemented (2026-11-22) |
-| MF-3 | Host control authorization: host-only authorization for `livekit-stop-recording` (strict; admins not allowed) — Implemented (2026-11-22); session-aware routing — Planned | Partial |
+| MF-3 | Host control authorization and routing: host-only authorization for `livekit-stop-recording` (strict; admins not allowed); session-aware routing (card → host screen, layout gate + admin-screen redirect for non-hosts) | Implemented (2026-11-22) |
 | MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22) |
 
 ## Promotion rules
