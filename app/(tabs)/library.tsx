@@ -23,7 +23,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
-type LibraryView = 'sermons' | 'books'
+type LibraryView = 'sermons' | 'bible' | 'books'
 
 const USER_PAGE_SIZE = 15
 const ADMIN_PAGE_SIZE = 20
@@ -35,7 +35,6 @@ export default function LibraryScreen() {
     const queryClient = useQueryClient()
     const [showDisclaimer, setShowDisclaimer] = useState(!isAdmin)
     const [searchQuery, setSearchQuery] = useState('')
-    const [isBibleOpen, setIsBibleOpen] = useState(false)
     const [bibleBookId, setBibleBookId] = useState<string | null>(null)
     const [bibleChapter, setBibleChapter] = useState<number | null>(null)
     const [bibleTranslation, setBibleTranslation] = useState<BibleTranslationId>(DEFAULT_BIBLE_TRANSLATION)
@@ -239,14 +238,6 @@ export default function LibraryScreen() {
                             <View className="h-11 w-11 items-center justify-center rounded-full bg-white/[0.06]">
                                 <MaterialCommunityIcons name="book-music-outline" size={20} color="#D7FF00" />
                             </View>
-                            <Pressable
-                                onPress={() => setIsBibleOpen(true)}
-                                accessibilityRole="button"
-                                accessibilityLabel="Read Bible"
-                                className="h-11 w-11 items-center justify-center rounded-full bg-white/[0.06]"
-                            >
-                                <MaterialCommunityIcons name="book-open-page-variant-outline" size={20} color="#D7FF00" />
-                            </Pressable>
                         </View>
                     </View>
 
@@ -256,16 +247,16 @@ export default function LibraryScreen() {
                                 Sermons
                             </Text>
                             <View className="flex-row gap-1 rounded-full border border-white/10 px-1.5 py-1">
-                                {(['sermons', 'books'] as const).map((v) => (
+                                {(['sermons', 'bible', 'books'] as const).map((v) => (
                                     <Pressable
                                         key={v}
                                         onPress={() => setView(v)}
                                         accessibilityRole="button"
-                                        accessibilityLabel={v === 'sermons' ? 'Show Sermons' : 'Show Books'}
+                                        accessibilityLabel={v === 'sermons' ? 'Show Sermons' : v === 'bible' ? 'Show Bible' : 'Show Books'}
                                         className={`rounded-full px-3 py-1 ${view === v ? 'bg-[#D7FF00] text-[#0B1F0E]' : 'text-[#8FA396]'}`}
                                     >
                                         <Text className="text-[12px] font-semibold">
-                                            {v === 'sermons' ? 'Sermons' : 'Books'}
+                                            {v === 'sermons' ? 'Sermons' : v === 'bible' ? 'Bible' : 'Books'}
                                         </Text>
                                     </Pressable>
                                 ))}
@@ -334,7 +325,21 @@ export default function LibraryScreen() {
                         </View>
                     </Modal>
 
-                    {view === 'books' ? (
+                    {view === 'bible' ? (
+                        <BibleReader
+                            visible={view === 'bible'}
+                            onClose={() => setView('sermons')}
+                            bookId={bibleBookId}
+                            chapter={bibleChapter}
+                            onNavigate={(bookId, chapter) => {
+                                setBibleBookId(bookId)
+                                setBibleChapter(chapter)
+                            }}
+                            translation={bibleTranslation}
+                            onTranslationChange={setBibleTranslation}
+                            isHost={false}
+                        />
+                    ) : view === 'books' ? (
                         <>
                             <View className="mb-3 flex-row items-center justify-between">
                                 <Text className="text-[15px] font-bold text-[#D7FF00]">Books</Text>
@@ -459,22 +464,6 @@ export default function LibraryScreen() {
                         </>
                     )}
                 </View>
-
-                {isBibleOpen && (
-                    <BibleReader
-                        visible={isBibleOpen}
-                        onClose={() => setIsBibleOpen(false)}
-                        bookId={bibleBookId}
-                        chapter={bibleChapter}
-                        onNavigate={(bookId, chapter) => {
-                            setBibleBookId(bookId)
-                            setBibleChapter(chapter)
-                        }}
-                        translation={bibleTranslation}
-                        onTranslationChange={setBibleTranslation}
-                        isHost={false}
-                    />
-                )}
 
                 {openBook && (
                     <Modal visible onRequestClose={handleCloseBook} animationType="slide" statusBarTranslucent>
