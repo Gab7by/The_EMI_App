@@ -1,6 +1,6 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** Not started (frame + plan proposed 2026-11-24)
+**Status:** In progress — step 1 complete (2026-11-24); steps 2–7 awaiting step-by-step approval
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -15,9 +15,11 @@ before L-4 is marked done.
 
 | Check | Command | Result |
 |---|---|---|
-| TypeScript | `npx tsc --noEmit` | ☐ |
-| Lint | `npm run lint` | ☐ |
-| Unit tests | `npm test` | ☐ |
+| TypeScript | `npx tsc --noEmit` | ✅ clean |
+| Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
+| Unit tests | `npm test` | ✅ 46/46 pass (5 suites) |
+
+Last run: 2026-11-24, step 1.
 
 Notes:
 
@@ -31,7 +33,7 @@ Notes:
 
 | Step | What shipped | Checks | Commit | Date |
 |---|---|---|---|---|
-| 1 | Pure playback helpers + tests (`lib/recording-playback.ts`) | ☐ tsc ☐ lint ☐ test | — | — |
+| 1 | `lib/recording-playback.ts` + `lib/recording-playback.test.ts` (23 tests) | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — pure playback helpers` | 2026-11-24 |
 | 2 | Trusted duration + unknown `—:—` state (library, player, scrubber) | ☐ tsc ☐ lint ☐ test | — | — |
 | 3 | Seek clamping + `seekTo` guard | ☐ tsc ☐ lint ☐ test | — | — |
 | 4 | Tap-to-seek (`locationX`) + adjustable accessibility | ☐ tsc ☐ lint ☐ test | — | — |
@@ -39,9 +41,9 @@ Notes:
 | 6 | Cache/download integrity (`.part`, size check, atomic rename, cache v2) | ☐ tsc ☐ lint ☐ test | — | — |
 | 7 | Full verification + docs + close | ☐ tsc ☐ lint ☐ test | — | — |
 
-## Unit Test Coverage (expected)
+## Unit Test Coverage
 
-`lib/recording-playback.test.ts` must cover:
+`lib/recording-playback.test.ts` covers (step 1, 23 tests):
 
 - DB duration wins over the player duration.
 - Player duration is rejected for `.ogg` (the iOS failure mode) and unknown
