@@ -224,7 +224,7 @@ rotation remains the decided path. See the general "Open Decisions" section in
 
 ## Phase 11 — Library Revamp (Next)
 
-**Status:** Partial — L-1, L-2 done; L-3, L-4, L-5 open
+**Status:** In progress — L-1, L-2, L-3 done; L-4 framed (step-gated); L-5 later
 **Depends on:** Phase 10 (done)
 
 ### Problem
@@ -241,14 +241,15 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 | L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-2 | PDF books (admin upload + Library list/open PDF, `react-native-pdf-jsi`) — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-3 | Library UI changes — three-way switcher Sermons \| Bible \| Books (default Sermons); Bible chip → shared BibleReader; upload wired — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
-| L-4 | Library functionality fixes, including iOS slider and forward/seek behavior | Planned |
+| L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—`, seek clamping, tap-to-seek, metadata sync, cache integrity); iOS Ogg timeline and missing durations are a separate backend mini-feature (B1/B2) — **Framed (2026-11-24); step-gated** | Framed (2026-11-24) |
 | L-5 | Additional features | Planned (later; out of scope for now) |
 
 ### Library direction
 
 - Add books later; the Bible is already available in the podcast and should be
   reused in the library rather than rebuilt.
-- Fix iOS slider and forward/seek issues in the library.
+- Fix iOS slider and forward/seek issues in the library (L-4 — client-only;
+  root Ogg/Opus fix is a separate backend mini-feature).
 - The library revamp is next after the recording phase.
 
 ---

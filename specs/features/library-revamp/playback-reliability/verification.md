@@ -1,0 +1,146 @@
+# Verification — Library Playback Reliability (L-4)
+
+**Status:** Not started (frame + plan proposed 2026-11-24)
+**Roadmap phase:** Phase 11 — Library Revamp (L-4)
+**Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
+
+Implementation is step-gated. This file is filled in as each step is approved,
+implemented, and checked. A step is not complete until its row is recorded
+here with the checks that ran.
+
+## Automated Checks
+
+Run after **every** step; record the result. The final row must be green
+before L-4 is marked done.
+
+| Check | Command | Result |
+|---|---|---|
+| TypeScript | `npx tsc --noEmit` | ☐ |
+| Lint | `npm run lint` | ☐ |
+| Unit tests | `npm test` | ☐ |
+
+Notes:
+
+- Jest is `jest-expo` + `@testing-library/react-native`
+  (`.agents/rules/testing-and-release.md`). Tests must not hit the network or
+  the live Supabase project.
+- `npm run lint` currently reports 0 errors and 32 pre-existing warnings in
+  unrelated files; only new errors block a step.
+
+## Step Log
+
+| Step | What shipped | Checks | Commit | Date |
+|---|---|---|---|---|
+| 1 | Pure playback helpers + tests (`lib/recording-playback.ts`) | ☐ tsc ☐ lint ☐ test | — | — |
+| 2 | Trusted duration + unknown `—:—` state (library, player, scrubber) | ☐ tsc ☐ lint ☐ test | — | — |
+| 3 | Seek clamping + `seekTo` guard | ☐ tsc ☐ lint ☐ test | — | — |
+| 4 | Tap-to-seek (`locationX`) + adjustable accessibility | ☐ tsc ☐ lint ☐ test | — | — |
+| 5 | Metadata follows playback (player + mini player) | ☐ tsc ☐ lint ☐ test | — | — |
+| 6 | Cache/download integrity (`.part`, size check, atomic rename, cache v2) | ☐ tsc ☐ lint ☐ test | — | — |
+| 7 | Full verification + docs + close | ☐ tsc ☐ lint ☐ test | — | — |
+
+## Unit Test Coverage (expected)
+
+`lib/recording-playback.test.ts` must cover:
+
+- DB duration wins over the player duration.
+- Player duration is rejected for `.ogg` (the iOS failure mode) and unknown
+  extensions.
+- Player duration is accepted for Apple-native paths (`.m4a`, `.mp3`, `.aac`,
+  `.wav`, `.mp4`) only when the DB value is absent.
+- `null`, `undefined`, `0`, negative, `NaN`, `Infinity` are treated as
+  unknown.
+- `clampSeekTarget`: below zero → `0`; above duration → duration; `null`
+  duration → `null`; non-finite input → `null`.
+- `playbackProgress`: `0` for unknown/invalid; `clamp01` otherwise.
+- `seekTargetFromRatio`: ratio clamping and `null` without duration.
+- `formatPlaybackDuration`: `mm:ss` and `—:—`.
+
+## Manual QA Matrix
+
+Run on a physical iOS device and a physical Android device. Mark each cell
+`pass`, `fail`, or `n/a` (with a reason).
+
+### A. Duration display and unknown state
+
+| # | Scenario | iOS | Android |
+|---|---|---|---|
+| A1 | "DELIVER ME FROM DEATH" total shows `76:34` (not `97663:11`, `448:17`) | ☐ | ☐ |
+| A2 | A recording with a DB duration shows the same total in the metadata line and the scrubber | ☐ | ☐ |
+| A3 | A recording with no DB duration shows `—:—`, no thumb, and cannot be scrubbed | ☐ | ☐ |
+| A4 | Elapsed time still updates for a recording with no DB duration | ☐ | ☐ |
+| A5 | Mini-player progress matches the real position (not pinned near 0 on iOS) | ☐ | ☐ |
+
+### B. Seeking
+
+| # | Scenario | iOS | Android |
+|---|---|---|---|
+| B1 | Tap at ~25% / 50% / 75% seeks there; playback continues | ☐ | ☐ |
+| B2 | Drag from the touch point; preview follows the finger; one seek on release | ☐ | ☐ |
+| B3 | Drag to the far right: lands at the end, does **not** auto-advance | ☐ | ☐ |
+| B4 | Rewind-15 at `0:00` stays at `0` | ☐ | ☐ |
+| B5 | Forward-15 near the end clamps to the total | ☐ | ☐ |
+| B6 | Tap/drag on `—:—` does nothing (no seek, no crash) | ☐ | ☐ |
+| B7 | Screen reader: bar is "adjustable"; increment/decrement moves ±15 s | ☐ | ☐ |
+
+### C. Metadata and queue
+
+| # | Scenario | iOS | Android |
+|---|---|---|---|
+| C1 | Start A, press Next → title, artwork, date, duration, mini player show B | ☐ | ☐ |
+| C2 | Press Previous → back to A | ☐ | ☐ |
+| C3 | Let a short recording finish → auto-advance, UI follows | ☐ | ☐ |
+| C4 | Tap A, then tap B while A plays → B shown immediately | ☐ | ☐ |
+| C5 | Stop → full player and mini player disappear | ☐ | ☐ |
+| C6 | Admin deletes the currently playing recording → playback stops cleanly | ☐ | ☐ |
+
+### D. Cache and downloads
+
+| # | Scenario | iOS | Android |
+|---|---|---|---|
+| D1 | Download a recording → completes, plays locally, share/save unchanged | ☐ | ☐ |
+| D2 | Kill the app mid-download → relaunch → not treated as downloaded; play streams or re-downloads | ☐ | ☐ |
+| D3 | A previously cached recording re-caches once into the v2 directory, then is instant | ☐ | ☐ |
+| D4 | No `.part` file is ever returned as a playable local file | ☐ | ☐ |
+| D5 | Download failure (airplane mode) degrades to streaming, no crash | ☐ | ☐ |
+
+### E. Roles and regression
+
+| # | Scenario | iOS | Android |
+|---|---|---|---|
+| E1 | Guest: Library rows still show the lock overlay; the player never opens | ☐ | ☐ |
+| E2 | Guest: no token/room/recording access is introduced | ☐ | ☐ |
+| E3 | Member: full play/seek/next/previous/stop flow | ☐ | ☐ |
+| E4 | Admin: existing publish/delete rows and upload flows unchanged | ☐ | ☐ |
+| E5 | Bible and Books views unaffected by player changes | ☐ | ☐ |
+| E6 | No new native permission, config plugin, or dependency | ☐ | ☐ |
+
+## Accepted Limitations (record, do not "fix" here)
+
+- **iOS Ogg/Opus timeline:** AVFoundation still mis-times Ogg/Opus
+  (Apple WebKit bug 293310). A seek may land late on iOS until the backend
+  media upgrade (B2, AAC/`.m4a`). L-4 guarantees it never jumps to the end and
+  never displays a fabricated total.
+- **96 recordings show `—:—`:** they have no `duration_seconds` in the
+  database; B1 (duration completeness) resolves them. This is the agreed,
+  honest state.
+- **One re-cache per recording:** the cache-directory bump to v2 re-fetches
+  previously cached recordings once.
+
+## Out of Scope (verified untouched)
+
+- `supabase/functions/**` (egress, reconcile, recording start/stop).
+- Migrations, schema, RLS, storage policies, `recordings` bucket.
+- `live_podcasts` data, duration backfill, Ogg→AAC migration.
+- Native dependencies, config plugins, permissions, app binaries.
+- Guest playback/join/recording behaviour.
+
+## Final Sign-Off
+
+- [ ] All steps complete and logged.
+- [ ] Automated checks green.
+- [ ] Manual matrix complete on iOS and Android.
+- [ ] Accepted limitations recorded.
+- [ ] `INDEX.md` and `specs/roadmap.md` updated.
+- [ ] No security regression; guest/member/admin behaviour preserved.
+- [ ] L-4 marked done.
