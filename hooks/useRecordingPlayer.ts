@@ -84,6 +84,12 @@ export const useRecordingPlayer = () => {
     }, [player, status.playing])
 
     const seekTo = useCallback((seconds: number) => {
+        // Defence in depth: callers already clamp to the trusted duration, but
+        // a non-finite or negative value must never reach the native player.
+        // On iOS a huge target clamps to the end and fires didJustFinish, which
+        // auto-advances; garbage must stop here regardless of the caller.
+        if (!Number.isFinite(seconds) || seconds < 0) return
+
         // expo-audio's iOS backend defaults toleranceBefore/After to
         // CMTime.positiveInfinity when they're omitted, which tells AVPlayer
         // "snap to whatever sync sample is cheapest to reach" - on audio with

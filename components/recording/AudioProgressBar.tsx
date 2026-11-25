@@ -1,6 +1,6 @@
 import { formatDuration } from '@/lib/formatters'
 import { hapticLight } from '@/lib/haptics'
-import { formatPlaybackDuration, playbackProgress } from '@/lib/recording-playback'
+import { formatPlaybackDuration, playbackProgress, seekTargetFromRatio } from '@/lib/recording-playback'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, PanResponder, Text, View } from 'react-native'
 
@@ -86,9 +86,11 @@ export default function AudioProgressBar({
     const finishScrub = () => {
         Animated.spring(thumbScale, { toValue: 1, useNativeDriver: true, friction: 6 }).start()
         setIsScrubbing(false)
-        const trustedDuration = durationRef.current
-        if (trustedDuration !== null) {
-            onSeekRef.current(scrubProgressRef.current * trustedDuration)
+        // The tested helper clamps the ratio to 0..1 and returns null when the
+        // duration is unknown, so no caller can release an out-of-range seek.
+        const target = seekTargetFromRatio(scrubProgressRef.current, durationRef.current)
+        if (target !== null) {
+            onSeekRef.current(target)
         }
     }
 
