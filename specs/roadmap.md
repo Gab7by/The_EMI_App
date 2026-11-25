@@ -241,7 +241,7 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 | L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-2 | PDF books (admin upload + Library list/open PDF, `react-native-pdf-jsi`) — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-3 | Library UI changes — three-way switcher Sermons \| Bible \| Books (default Sermons); Bible chip → shared BibleReader; upload wired — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
-| L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—`, seek clamping, tap-to-seek, metadata sync, cache integrity); iOS Ogg timeline and missing durations are a separate backend mini-feature (B1/B2) — **Framed (2026-11-24); step-gated** | Framed (2026-11-24) |
+| L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—` on iOS, seek clamping, tap-to-seek, metadata sync, cache integrity); iOS Ogg timeline and missing durations are a separate backend mini-feature (B1/B2) — **Framed (2026-11-24); step-gated** | Framed (2026-11-24) |
 | L-5 | Additional features | Planned (later; out of scope for now) |
 
 ### Library direction

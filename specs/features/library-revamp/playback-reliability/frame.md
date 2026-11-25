@@ -46,9 +46,13 @@ upgrade (AAC/`.m4a`): duration completeness (B1) and format migration (B2).
 
 When L-4 is done:
 
-- The scrubber's total is the database duration when one exists; when none
-  exists it shows `—:—` and scrubbing is disabled (no garbage numbers, no
-  false progress).
+- The scrubber's total is the database duration when one exists. When none
+  exists, the player uses its own duration only where that platform is
+  trustworthy: Android may show its correct Ogg duration once the recording is
+  loaded; iOS shows `—:—` and disables scrubbing (no garbage numbers, no false
+  progress).
+- The library list is unchanged: it shows a duration only when the database
+  has one. L-4 does not add duration metadata to list rows.
 - No seek can exceed the trusted duration. A tap can no longer fling playback
   to the end.
 - Tapping the bar seeks to the tapped position; dragging starts from the touch
@@ -62,8 +66,8 @@ When L-4 is done:
 
 ## Scope
 
-- New pure helpers + unit tests: extension check, trusted duration resolution,
-  seek clamp, progress, seek target.
+- New pure helpers + unit tests: extension check, platform-aware trusted
+  duration resolution, seek clamp, progress, seek target.
 - `app/(tabs)/library.tsx`: compute trusted duration; derive the displayed
   recording from the playing queue/index; mini-player progress.
 - `components/recording/RecordingPlayerScreen.tsx`: trusted duration prop,
@@ -96,6 +100,10 @@ When L-4 is done:
 - No new dependencies; no native changes; no backend deploys in L-4.
 - Preserve guest/member/admin branches and the existing visual language
   (`.agents/rules/ui-and-navigation.md`).
+- Duration trust is platform-aware: Android's ExoPlayer parses Ogg correctly
+  and may supply the player duration when the database has none; iOS
+  AVFoundation may not. This applies once a recording is loaded in the player,
+  not to the library list.
 - Tests must be deterministic and must not touch the network or the live
   Supabase project (`.agents/rules/testing-and-release.md`).
 - One step at a time, with a plain-language explanation and explicit approval
@@ -135,8 +143,9 @@ A human can confirm all of the following on a real device:
 2. Tapping the bar at roughly 50% moves playback there and never ends the
    track. (Before B2 the landing point may still be approximate on iOS; it must
    not jump to the end.)
-3. A recording with no database duration shows `—:—`, no thumb, and cannot be
-   scrubbed; elapsed time still updates.
+3. On iOS, a recording with no database duration shows `—:—`, no thumb, and
+   cannot be scrubbed; elapsed time still updates. On Android the same
+   recording shows the player's correct total once it has loaded.
 4. Next / previous / auto-advance updates the title, artwork, date, and
    duration line in both the full player and the mini player.
 5. Killing the app mid-download leaves nothing playable; a later play
@@ -150,7 +159,9 @@ A human can confirm all of the following on a real device:
 - **iOS seek accuracy stays approximate until B2.** L-4 can stop the extreme
   jumps but cannot correct AVFoundation's Ogg timeline. This is accepted and
   recorded in `verification.md`.
-- **96 recordings show `—:—` until B1.** Intentional; better than a lie.
+- **96 recordings show `—:—` on iOS until B1.** The library list still shows no
+  duration for those rows (it is database-only), and Android's player shows its
+  own correct duration after load. Intentional; better than a lie.
 - **Cache directory bump** (v2) forces one re-download of previously cached
   recordings. Old files stay in the old cache dir until the OS reclaims them.
 - **Shared components:** `AudioProgressBar` is used only by the recording

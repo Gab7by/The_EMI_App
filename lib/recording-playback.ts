@@ -5,9 +5,10 @@
 // duration/timeline of Ogg/Opus (Apple WebKit bug 293310 - it estimates from
 // byte size/bitrate and ignores granule positions). Android's Media3/ExoPlayer
 // parses the same files correctly. The rule below therefore never trusts the
-// native player's duration for Ogg: the database value wins, the player value
-// is only considered for formats AVFoundation times correctly, and otherwise
-// the duration is explicitly unknown.
+// native player's duration for Ogg *on iOS*: the database value wins, the
+// player value is only considered where that platform can be trusted, and
+// otherwise the duration is explicitly unknown. Android keeps its correct
+// Ogg duration when the database has none.
 //
 // Keeping these decisions here (instead of inline in the player screen) means
 // the UI cannot accidentally mix the two sources - which is what produced two
@@ -57,15 +58,23 @@ export const isAppleNativeAudioPath = (
  * The only duration the UI may display or seek against.
  *
  * 1. The database value is authoritative on both platforms.
- * 2. Otherwise the native player value is accepted only for Apple-native
- *    formats. For Ogg it is rejected outright, so the UI shows "unknown"
- *    instead of a garbage total.
+ * 2. Otherwise the native player value is accepted only where that platform's
+ *    engine can be trusted for the file:
+ *    - Android (ExoPlayer/Media3) parses Ogg/Opus correctly, so its value is
+ *      trusted for any supported format.
+ *    - iOS (AVFoundation) times Apple-native formats correctly but mis-times
+ *      Ogg/Opus, so those are rejected outright.
+ *    - Anything else is treated conservatively like iOS.
  * 3. No usable value means `null` - callers must render `—:—` and disable
  *    scrubbing.
+ *
+ * `platform` is react-native's `Platform.OS`; it defaults to `'ios'` so a
+ * caller that forgets it gets the safe behaviour.
  */
 export const resolveTrustedDuration = (
     recording: PlaybackDurationSource | null | undefined,
-    playerDuration: number | null | undefined
+    playerDuration: number | null | undefined,
+    platform: string = 'ios'
 ): number | null => {
     if (!recording) return null
 
@@ -73,10 +82,10 @@ export const resolveTrustedDuration = (
         return recording.duration_seconds
     }
 
-    if (
-        isAppleNativeAudioPath(recording.file_path) &&
-        isUsableDuration(playerDuration)
-    ) {
+    const nativeDurationIsTrusted =
+        platform === 'android' || isAppleNativeAudioPath(recording.file_path)
+
+    if (nativeDurationIsTrusted && isUsableDuration(playerDuration)) {
         return playerDuration
     }
 

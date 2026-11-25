@@ -67,9 +67,9 @@ screen the same answer.
   - `isAppleNativeAudioPath(filePath)` — true for `.m4a`, `.mp3`, `.aac`,
     `.wav`, `.mp4`; false for `.ogg`/unknown.
   - `isUsableDuration(value)` — finite, `> 0`.
-  - `resolveTrustedDuration(recording, playerDuration)` —
-    DB `duration_seconds` → player duration only when the file is
-    Apple-native → `null`.
+  - `resolveTrustedDuration(recording, playerDuration, platform)` —
+    DB `duration_seconds` → Android player duration for any format →
+    Apple-native player duration on iOS → `null`.
   - `clampSeekTarget(seconds, duration)` — `null` when no trusted duration;
     otherwise `clamp(0 … duration)`, rejecting non-finite input.
   - `playbackProgress(currentTime, duration)` — `0` when duration is
@@ -78,13 +78,13 @@ screen the same answer.
     otherwise `clamp01(ratio) × duration`.
   - `formatPlaybackDuration(seconds)` — `mm:ss`, or `—:—` when `null`.
 - New `lib/recording-playback.test.ts` covering: DB wins over player; `.ogg`
-  player duration is rejected; `.m4a` player duration is accepted when the DB
-  is empty; zero/negative/NaN/Infinity rejected; clamping above and below;
-  ratio math; unknown formatting.
+  player duration is rejected on iOS but accepted on Android; `.m4a` player
+  duration is accepted when the DB is empty; zero/negative/NaN/Infinity
+  rejected; clamping above and below; ratio math; unknown formatting.
 
 **Risk:** low — additive module, nothing imports it yet. The only real risk is
-the Apple-native extension list being wrong; it is limited to formats
-AVFoundation reports correctly and can be widened later.
+the trust rule itself: Android accepts any format's player duration, iOS only
+the Apple-native list. Tests pin both branches.
 
 **User verifies:** nothing on device yet. Review that the rule "DB first,
 Apple-native player second, otherwise unknown" matches the agreed behaviour.
@@ -109,7 +109,11 @@ number. This step removes the second source of truth.
 **Work**
 
 - `app/(tabs)/library.tsx`:
-  - Compute `trustedDuration = resolveTrustedDuration(activeRecording, duration)`.
+  - Compute
+    `trustedDuration = resolveTrustedDuration(activeRecording, duration, Platform.OS)`.
+    `duration` comes from the hook (`status.duration`) and is `0` until the
+    player is ready, so with no DB value Android shows `—:—` briefly and then
+    the correct total; iOS stays unknown for Ogg.
   - Pass it to `RecordingPlayerScreen`; mini-player progress uses
     `playbackProgress(currentTime, trustedDuration)`.
 - `components/recording/RecordingPlayerScreen.tsx`:
@@ -119,23 +123,30 @@ number. This step removes the second source of truth.
 - `components/recording/AudioProgressBar.tsx`:
   - Prop becomes `duration: number | null`.
   - Right label uses `formatPlaybackDuration` → `—:—` when unknown.
-  - When unknown: no thumb, no pan handling, no seek; elapsed time still
-    updates.
+  - When the resolved duration is unknown: no thumb, no pan handling, no seek;
+    elapsed time still updates. (On Android this only happens before the player
+    is ready or when its value is unusable; DB-less Ogg then gets a real
+    duration.)
   - Internal math uses only the trusted duration.
 - `hooks/useRecordingPlayer.ts`: no behaviour change in this step.
 
 **Risk:** medium — first step that changes what users see. A recording with a
-real DB duration must keep its total; a recording without one must not gain a
-fake total. Guests never reach this screen, but re-check the locked state
-afterwards.
+real DB duration must keep its total; an iOS `.ogg` without one must show
+`—:—`, while Android keeps its own correct value once loaded. The library list
+must stay unchanged (database-only). Guests never reach this screen, but
+re-check the locked state afterwards.
 
 **User verifies on device (both platforms, member account):**
 
 - "DELIVER ME FROM DEATH" total is `76:34` on iOS (the old `97663:11` values
   are gone).
-- Any recording whose database duration is null shows `—:—`, the thumb is gone,
-  and tapping/dragging the bar does nothing; the elapsed time still counts.
-- Android totals are unchanged.
+- iOS: a recording whose database duration is null shows `—:—`, the thumb is
+  gone, and tapping/dragging the bar does nothing; the elapsed time still
+  counts.
+- Android: the same null-duration recording shows `—:—` only for the moment
+  before the player is ready, then shows its correct total and can be
+  scrubbed.
+- Android recordings with a DB duration are unchanged.
 
 **Rollback:** revert the step commit; step 1 helpers remain unused.
 

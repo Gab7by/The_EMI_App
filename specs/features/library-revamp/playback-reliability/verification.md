@@ -1,6 +1,6 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** In progress — step 1 complete (2026-11-24); steps 2–7 awaiting step-by-step approval
+**Status:** In progress — step 1 complete + platform-aware correction (2026-11-25); steps 2–7 awaiting approval
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -17,9 +17,9 @@ before L-4 is marked done.
 |---|---|---|
 | TypeScript | `npx tsc --noEmit` | ✅ clean |
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
-| Unit tests | `npm test` | ✅ 46/46 pass (5 suites) |
+| Unit tests | `npm test` | ✅ 48/48 pass (5 suites) |
 
-Last run: 2026-11-24, step 1.
+Last run: 2026-11-25, step 1 + platform-aware correction.
 
 Notes:
 
@@ -33,7 +33,8 @@ Notes:
 
 | Step | What shipped | Checks | Commit | Date |
 |---|---|---|---|---|
-| 1 | `lib/recording-playback.ts` + `lib/recording-playback.test.ts` (23 tests) | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — pure playback helpers` | 2026-11-24 |
+| 1 | `lib/recording-playback.ts` + `lib/recording-playback.test.ts` | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — pure playback helpers` | 2026-11-24 |
+| 1a | Platform-aware trust: Android may use its own Ogg duration after load; iOS may not | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — platform-aware duration trust` | 2026-11-25 |
 | 2 | Trusted duration + unknown `—:—` state (library, player, scrubber) | ☐ tsc ☐ lint ☐ test | — | — |
 | 3 | Seek clamping + `seekTo` guard | ☐ tsc ☐ lint ☐ test | — | — |
 | 4 | Tap-to-seek (`locationX`) + adjustable accessibility | ☐ tsc ☐ lint ☐ test | — | — |
@@ -43,13 +44,14 @@ Notes:
 
 ## Unit Test Coverage
 
-`lib/recording-playback.test.ts` covers (step 1, 23 tests):
+`lib/recording-playback.test.ts` covers (step 1, 25 tests):
 
-- DB duration wins over the player duration.
-- Player duration is rejected for `.ogg` (the iOS failure mode) and unknown
-  extensions.
+- DB duration wins over the player duration on every platform.
+- Player duration is rejected for `.ogg` on iOS, but accepted on Android
+  (ExoPlayer parses Ogg correctly).
 - Player duration is accepted for Apple-native paths (`.m4a`, `.mp3`, `.aac`,
   `.wav`, `.mp4`) only when the DB value is absent.
+- Unknown platforms are treated conservatively like iOS.
 - `null`, `undefined`, `0`, negative, `NaN`, `Infinity` are treated as
   unknown.
 - `clampSeekTarget`: below zero → `0`; above duration → duration; `null`
@@ -69,7 +71,8 @@ Run on a physical iOS device and a physical Android device. Mark each cell
 |---|---|---|---|
 | A1 | "DELIVER ME FROM DEATH" total shows `76:34` (not `97663:11`, `448:17`) | ☐ | ☐ |
 | A2 | A recording with a DB duration shows the same total in the metadata line and the scrubber | ☐ | ☐ |
-| A3 | A recording with no DB duration shows `—:—`, no thumb, and cannot be scrubbed | ☐ | ☐ |
+| A3 | A recording with no DB duration: iOS shows `—:—`, no thumb, cannot be scrubbed | ☐ | n/a |
+| A3b | A recording with no DB duration: Android shows `—:—` briefly, then the correct total; scrubbing works | n/a | ☐ |
 | A4 | Elapsed time still updates for a recording with no DB duration | ☐ | ☐ |
 | A5 | Mini-player progress matches the real position (not pinned near 0 on iOS) | ☐ | ☐ |
 
@@ -123,9 +126,10 @@ Run on a physical iOS device and a physical Android device. Mark each cell
   (Apple WebKit bug 293310). A seek may land late on iOS until the backend
   media upgrade (B2, AAC/`.m4a`). L-4 guarantees it never jumps to the end and
   never displays a fabricated total.
-- **96 recordings show `—:—`:** they have no `duration_seconds` in the
-  database; B1 (duration completeness) resolves them. This is the agreed,
-  honest state.
+- **96 recordings show `—:—` on iOS:** they have no `duration_seconds` in the
+  database; B1 (duration completeness) resolves the iOS gap. Android's player
+  still reports its own correct duration after load, and the library list stays
+  database-only on both platforms. This is the agreed, honest state.
 - **One re-cache per recording:** the cache-directory bump to v2 re-fetches
   previously cached recordings once.
 

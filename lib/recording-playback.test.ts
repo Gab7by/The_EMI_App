@@ -60,36 +60,51 @@ describe('isUsableDuration', () => {
 })
 
 describe('resolveTrustedDuration', () => {
-    it('uses the database duration first', () => {
-        expect(resolveTrustedDuration(recording({ duration_seconds: 4594 }), 97663)).toBe(4594)
-        expect(resolveTrustedDuration(recording({ duration_seconds: 4594 }), null)).toBe(4594)
+    it('uses the database duration first on every platform', () => {
+        expect(resolveTrustedDuration(recording({ duration_seconds: 4594 }), 97663, 'ios')).toBe(4594)
+        expect(resolveTrustedDuration(recording({ duration_seconds: 4594 }), 97663, 'android')).toBe(4594)
+        expect(resolveTrustedDuration(recording({ duration_seconds: 4594 }), null, 'android')).toBe(4594)
     })
 
-    it('rejects the player duration for Ogg even when the database is empty', () => {
-        expect(resolveTrustedDuration(recording(), 97663.11)).toBeNull()
-        expect(resolveTrustedDuration(recording(), 26897)).toBeNull()
+    it('rejects the player duration for Ogg on iOS', () => {
+        expect(resolveTrustedDuration(recording(), 97663.11, 'ios')).toBeNull()
+        expect(resolveTrustedDuration(recording(), 26897, 'ios')).toBeNull()
     })
 
-    it('falls back to the player duration for Apple-native files', () => {
-        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), 4594)).toBe(4594)
-        expect(resolveTrustedDuration(recording({ file_path: 'a.mp3' }), 300.5)).toBe(300.5)
+    it('accepts the player duration for Ogg on Android, where ExoPlayer parses it correctly', () => {
+        expect(resolveTrustedDuration(recording(), 4594, 'android')).toBe(4594)
+        expect(resolveTrustedDuration(recording(), 300.5, 'android')).toBe(300.5)
     })
 
-    it('ignores unusable player values', () => {
-        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), 0)).toBeNull()
-        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), NaN)).toBeNull()
-        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), Infinity)).toBeNull()
-        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), null)).toBeNull()
+    it('falls back to the player duration for Apple-native files on iOS', () => {
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), 4594, 'ios')).toBe(4594)
+        expect(resolveTrustedDuration(recording({ file_path: 'a.mp3' }), 300.5, 'ios')).toBe(300.5)
+    })
+
+    it('treats unknown platforms conservatively (like iOS)', () => {
+        expect(resolveTrustedDuration(recording(), 4594, 'web')).toBeNull()
+        expect(resolveTrustedDuration(recording(), 4594)).toBeNull()
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), 4594, 'web')).toBe(4594)
+    })
+
+    it('ignores unusable player values on every platform', () => {
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), 0, 'ios')).toBeNull()
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), NaN, 'ios')).toBeNull()
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), Infinity, 'ios')).toBeNull()
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a' }), null, 'ios')).toBeNull()
+        expect(resolveTrustedDuration(recording(), 0, 'android')).toBeNull()
+        expect(resolveTrustedDuration(recording(), NaN, 'android')).toBeNull()
     })
 
     it('treats a zero/NaN database value as missing', () => {
-        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a', duration_seconds: 0 }), 120)).toBe(120)
-        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a', duration_seconds: NaN }), 120)).toBe(120)
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a', duration_seconds: 0 }), 120, 'ios')).toBe(120)
+        expect(resolveTrustedDuration(recording({ file_path: 'a.m4a', duration_seconds: NaN }), 120, 'ios')).toBe(120)
+        expect(resolveTrustedDuration(recording({ duration_seconds: 0 }), 120, 'android')).toBe(120)
     })
 
     it('returns null without a recording', () => {
-        expect(resolveTrustedDuration(null, 4594)).toBeNull()
-        expect(resolveTrustedDuration(undefined, 4594)).toBeNull()
+        expect(resolveTrustedDuration(null, 4594, 'android')).toBeNull()
+        expect(resolveTrustedDuration(undefined, 4594, 'ios')).toBeNull()
     })
 })
 

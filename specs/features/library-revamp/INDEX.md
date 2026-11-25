@@ -28,6 +28,9 @@
 - L-4 cannot fix AVFoundation's Ogg/Opus timeline on iOS. The root fix (AAC /
   `.m4a`) and the duration backfill belong to a separate backend mini-feature
   (B1 duration completeness, B2 format migration), which has its own triad.
+- L-4 duration trust is platform-aware and applies to the loaded player, not
+  the list: Android's player reports a correct Ogg duration, iOS shows `—:—`
+  instead of AVFoundation's estimate, and the list stays database-only.
 - Entry-point placement/polish details belong to L-3 (library UI).
 
 ## Promotion rules
