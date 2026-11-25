@@ -1,6 +1,6 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** In progress — steps 1–6 implemented (2026-11-25); manual QA deferred to one preview build; step 7 (preview QA + close) is the only step left
+**Status:** In progress — steps 1–6b implemented (2026-11-25); manual QA deferred to one preview build; step 7 (preview QA + close) is the only step left
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -18,9 +18,9 @@ before L-4 is marked done.
 |---|---|---|
 | TypeScript | `npx tsc --noEmit` | ✅ clean |
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
-| Unit tests | `npm test` | ✅ 56/56 pass (6 suites) |
+| Unit tests | `npm test` | ✅ 63/63 pass (6 suites) |
 
-Last run: 2026-11-25, step 6 (device QA deferred to the preview build).
+Last run: 2026-11-25, step 6b (device QA deferred to the preview build).
 
 Notes:
 
@@ -42,6 +42,7 @@ Notes:
 | 4b | Scrubber feel: ten haptic detents while dragging, medium impact on commit, scrubbed position held after release, 14px thumb with a halo and a 40px touch band | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 4 — scrubber feel` | 2026-11-25 (QA deferred to preview) |
 | 5 | Metadata follows playback: displayed recording derived from `loadingId` → player queue + index → last tap; queue also passed to the player screen | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 5 — metadata follows playback` | 2026-11-25 (QA deferred to preview) |
 | 6 | Atomic downloads (`.part` → size check → move), cache tier bumped to `sermon-cache-v2/`, empty/`.part` files never playable, 8 new tests | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 6 — download integrity` | 2026-11-25 (QA deferred to preview) |
+| 6b | Save to device storage via native `expo-media-library` copy (Music/ folder), sermon-named staging file, write-only permission, user-facing alerts, ≤3 alert buttons on Android | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 6b — save to device storage` | 2026-11-25 (QA deferred to preview) |
 | 7 | Full verification + docs + close | ☐ tsc ☐ lint ☐ test | — | — |
 
 ## Unit Test Coverage
@@ -62,13 +63,16 @@ Notes:
 - `seekTargetFromRatio`: ratio clamping and `null` without duration.
 - `formatPlaybackDuration`: `mm:ss` and `—:—`.
 
-`lib/recording-downloads.test.ts` covers (step 6, 8 tests):
+`lib/recording-downloads.test.ts` covers (steps 6 + 6b, 15 tests):
 
 - `parseContentLength`: case-insensitive lookup; missing/chunked/empty/zero/
   negative/non-numeric headers are "size unknown".
 - `isCompleteDownload`: rejects a truncated file, accepts a file that reached
   the announced size, tolerates a larger file, and only enforces a size when
   one is actually known.
+- `exportNameFor`: sermon title plus recording extension; neutral fallback for
+  blank titles; illegal characters stripped; 80-character cap; default
+  extension when the path has none.
 
 ## Preview Build (single QA pass)
 

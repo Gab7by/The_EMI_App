@@ -25,6 +25,7 @@
 // downloadFileAsync has no progress hook, which matters for something the
 // size of a full sermon recording.
 import * as FileSystem from "expo-file-system/legacy"
+import * as MediaLibrary from "expo-media-library"
 import * as Sharing from "expo-sharing"
 import { Recording } from "@/types/podcast-types"
 import { getRecordingSignedUrl } from "./recording"
@@ -286,22 +287,44 @@ export const shareDownloadedRecording = async (recording: Recording): Promise<vo
     })
 }
 
-// expo-file-system's SAF write only accepts a base64 string, held in memory
-// in full - there's no chunked/streamed write into a content:// URI. Above
-// this size, that string (33% bigger than the file itself, per base64) is
-// likely to blow the Android JS heap the way it did before - even with
-// largeHeap raising the ceiling (see plugins/with-android-large-heap.js),
-// there's still a limit. Failing fast with a clear reason beats an
-// OutOfMemoryError several seconds into the attempt.
-const MAX_SAF_SAVE_BYTES = 150 * 1024 * 1024
+// Saving a downloaded recording somewhere the person can keep it has to work
+// for the files this app actually produces: published sermons have a median
+// size of ~147MB (largest ~167MB). expo-file-system has no streaming write
+// into a Storage Access Framework content:// URI - copyAsync/moveAsync throw
+// for content URIs, FileHandle/streams are backed by RandomAccessFile, and
+// downloadAsync only writes file:// paths - so the only SAF write available
+// is a whole-file base64 round trip. At these sizes that peaks at several
+// hundred MB and ends in OutOfMemoryError, which is exactly what left 0-byte
+// documents in the user's folder. expo-media-library instead copies natively
+// with FileInputStream.transferTo, checks the byte count, and puts audio in
+// Music/ (see its CreateAsset.kt).
+const EXPORT_DIR = `${FileSystem.cacheDirectory}sermon-exports/`
 
 /**
- * Android only: writes the downloaded recording into a folder the user
- * picks via the system's Storage Access Framework picker - a real, visible
- * file in their own storage (e.g. Downloads), not just handed off to
- * another app. This is the Android equivalent of iOS's "Save to Files."
- * Prompts for folder access every call rather than persisting a granted
- * URI - simpler, and Android's own picker remembers the last folder used.
+ * The name MediaStore shows for a saved file. It comes from the file name,
+ * and our downloaded file is named after the database row id, so a staging
+ * copy under the sermon's own name is made before saving.
+ */
+export const exportNameFor = (
+    recording: Pick<Recording, "podcast_title" | "file_path">
+): string => {
+    const base = (recording.podcast_title || "sermon-recording")
+        .replace(/[^a-zA-Z0-9 ._-]/g, "")
+        .trim()
+        .slice(0, 80)
+        .trim()
+
+    return `${base || "sermon-recording"}${getExtension(recording.file_path)}`
+}
+
+/**
+ * Android: saves the downloaded recording into the device's media library, so
+ * it is a real file the person can keep and play outside the app - it appears
+ * in Music/ and in any file manager. The copy happens in native code, so file
+ * size is not a factor.
+ *
+ * iOS keeps using the share sheet's built-in "Save to Files" (see
+ * shareDownloadedRecording), so this is only reached on Android.
  */
 export const saveRecordingToDeviceStorage = async (recording: Recording): Promise<void> => {
     const sourcePath = downloadPathFor(recording)
@@ -309,26 +332,33 @@ export const saveRecordingToDeviceStorage = async (recording: Recording): Promis
     if (!sourceInfo.exists) {
         throw new Error("This recording has not been downloaded yet.")
     }
-    if (sourceInfo.size > MAX_SAF_SAVE_BYTES) {
+    if (sourceInfo.size <= 0) {
+        throw new Error("This recording's file is empty. Download it again.")
+    }
+
+    // Write access only - there is no reason to browse the person's library.
+    const { status } = await MediaLibrary.requestPermissionsAsync(true)
+    if (status !== "granted") {
+        throw new Error("Permission to save files to this device was not granted.")
+    }
+
+    await ensureDir(EXPORT_DIR)
+    const exportPath = `${EXPORT_DIR}${exportNameFor(recording)}`
+    await removeFile(exportPath)
+
+    try {
+        // Native streamed copy, not a JS buffer: these files are ~150MB.
+        await FileSystem.copyAsync({ from: sourcePath, to: exportPath })
+        await MediaLibrary.saveToLibraryAsync(exportPath)
+    } catch (error) {
         throw new Error(
-            `This recording is too large to save this way (${(sourceInfo.size / (1024 * 1024)).toFixed(0)}MB). Use Share instead.`
+            error instanceof Error
+                ? `Could not save to this device: ${error.message}`
+                : "Could not save to this device."
         )
+    } finally {
+        // The media-library copy does not reference this file; keeping it
+        // would double the storage every save uses.
+        await removeFile(exportPath)
     }
-
-    const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync()
-    if (!permissions.granted) {
-        throw new Error("Storage access was not granted.")
-    }
-
-    const fileName = (recording.podcast_title || "sermon-recording").replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "sermon-recording"
-    const mimeType = getMimeType(recording.file_path)
-
-    const destinationUri = await FileSystem.StorageAccessFramework.createFileAsync(
-        permissions.directoryUri,
-        fileName,
-        mimeType
-    )
-
-    const base64Content = await FileSystem.readAsStringAsync(sourcePath, { encoding: FileSystem.EncodingType.Base64 })
-    await FileSystem.writeAsStringAsync(destinationUri, base64Content, { encoding: FileSystem.EncodingType.Base64 })
 }

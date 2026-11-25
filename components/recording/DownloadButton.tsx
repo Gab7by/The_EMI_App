@@ -2,6 +2,7 @@ import { useRecordingDownload } from '@/hooks/useRecordingDownload'
 import { hapticLight, hapticMedium } from '@/lib/haptics'
 import { Recording } from '@/types/podcast-types'
 import { Check, Download } from 'lucide-react-native'
+import { useState } from 'react'
 import { Alert, Platform, Pressable, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 
@@ -14,10 +15,35 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
  * A single control that carries a recording through its whole download
  * lifecycle: tap to start, a live progress ring while downloading, a
  * checkmark once saved - tapping that opens the "what do you want to do
- * with it" choice (share out to Files/another app, or remove it).
+ * with it" choice (share out to Files/another app, save to the device, or
+ * remove it).
+ *
+ * Failures are surfaced as alerts. They used to be `console.error` only, so a
+ * save that could not finish looked like nothing happening at all.
  */
 export default function DownloadButton({ recording }: { recording: Recording }) {
     const { status, progress, download, remove, share, saveToDeviceStorage } = useRecordingDownload(recording)
+    // Saving copies the file in native code; for a ~150MB sermon that takes a
+    // moment, and a second tap would start a duplicate copy.
+    const [isSaving, setIsSaving] = useState(false)
+
+    const handleSaveToDeviceStorage = () => {
+        if (isSaving) return
+        setIsSaving(true)
+        saveToDeviceStorage()
+            .then(() => {
+                Alert.alert('Saved', "This recording was saved to your device's Music folder.")
+            })
+            .catch((error: unknown) => {
+                Alert.alert(
+                    'Could not save',
+                    error instanceof Error
+                        ? error.message
+                        : 'The recording could not be saved. Try Share instead.'
+                )
+            })
+            .finally(() => setIsSaving(false))
+    }
 
     const handlePress = () => {
         if (status === 'none' || status === 'error') {
@@ -29,18 +55,22 @@ export default function DownloadButton({ recording }: { recording: Recording }) 
         if (status === 'downloaded') {
             hapticMedium()
 
+            // Android's AlertDialog shows at most three buttons - anything
+            // beyond that is dropped without warning. iOS has no such limit,
+            // so it keeps its explicit Cancel.
+            //
             // iOS's share sheet has a built-in "Save to Files" action for a
             // document-type file, so Share alone covers "save this." Android
             // has no such action in a share intent - it's genuinely only
             // "send this to another app" - so it gets a real, separate save
-            // action that writes into a folder the user picks (e.g. Downloads).
+            // action (into the device's media library, i.e. Music/).
             const options: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = Platform.select({
                 ios: [
                     {
                         text: 'Share / Save to Files',
                         onPress: () => {
                             share().catch((error) => {
-                                console.error('[DownloadButton] Share failed', error)
+                                Alert.alert('Could not share', error instanceof Error ? error.message : 'Please try again.')
                             })
                         },
                     },
@@ -48,17 +78,13 @@ export default function DownloadButton({ recording }: { recording: Recording }) 
                 default: [
                     {
                         text: 'Save to device storage',
-                        onPress: () => {
-                            saveToDeviceStorage().catch((error) => {
-                                console.error('[DownloadButton] Save to device storage failed', error)
-                            })
-                        },
+                        onPress: handleSaveToDeviceStorage,
                     },
                     {
                         text: 'Share',
                         onPress: () => {
                             share().catch((error) => {
-                                console.error('[DownloadButton] Share failed', error)
+                                Alert.alert('Could not share', error instanceof Error ? error.message : 'Please try again.')
                             })
                         },
                     },
@@ -71,8 +97,9 @@ export default function DownloadButton({ recording }: { recording: Recording }) 
                 [
                     ...options,
                     { text: 'Remove download', style: 'destructive', onPress: () => remove() },
-                    { text: 'Cancel', style: 'cancel' },
-                ]
+                    ...(Platform.OS === 'ios' ? [{ text: 'Cancel', style: 'cancel' as const }] : []),
+                ],
+                { cancelable: true }
             )
         }
         // 'downloading' / 'checking' - let it finish, no action on tap.
@@ -81,7 +108,7 @@ export default function DownloadButton({ recording }: { recording: Recording }) 
     return (
         <Pressable
             onPress={handlePress}
-            disabled={status === 'checking' || status === 'downloading'}
+            disabled={status === 'checking' || status === 'downloading' || isSaving}
             className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
             hitSlop={12}
             accessibilityLabel={status === 'downloaded' ? 'Manage downloaded recording' : 'Download recording'}
