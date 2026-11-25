@@ -1,8 +1,8 @@
 import { formatDuration } from '@/lib/formatters'
 import { hapticLight } from '@/lib/haptics'
-import { formatPlaybackDuration, playbackProgress, seekTargetFromRatio } from '@/lib/recording-playback'
+import { clampSeekTarget, formatPlaybackDuration, playbackProgress, seekTargetFromRatio } from '@/lib/recording-playback'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, PanResponder, Text, View } from 'react-native'
+import { Animated, PanResponder, Text, View, type AccessibilityActionEvent } from 'react-native'
 
 interface AudioProgressBarProps {
     currentTime: number
@@ -45,12 +45,9 @@ export default function AudioProgressBar({
     const liveProgress = playbackProgress(currentTime, duration)
 
     // PanResponder.create() below only ever runs once (useRef), so every
-    // handler it's given closes over whatever `liveProgress` was on that
-    // first render - effectively 0, since playback had barely started.
-    // onPanResponderGrant used that stale value directly, which is why a
-    // drag always began from the very start of the track no matter how
-    // far into playback you actually were: kept fresh here instead, and
-    // read via .current at grant time.
+    // handler it's given closes over whatever values existed on that first
+    // render. `liveProgress` is kept fresh here for the rare case where a
+    // touch arrives before the first onLayout (no track width yet).
     const liveProgressRef = useRef(liveProgress)
     useEffect(() => { liveProgressRef.current = liveProgress }, [liveProgress])
 
@@ -62,10 +59,17 @@ export default function AudioProgressBar({
             onStartShouldSetPanResponder: () => durationRef.current !== null,
             onMoveShouldSetPanResponder: (_evt, gestureState) =>
                 durationRef.current !== null && Math.abs(gestureState.dx) > 2,
-            onPanResponderGrant: () => {
+            onPanResponderGrant: (evt) => {
                 if (durationRef.current === null) return
                 hapticLight()
-                const startProgress = liveProgressRef.current
+                // Absolute positioning: touching the bar means "go to this
+                // point", not "start where playback already is". The thumb
+                // moves under the finger immediately, and a tap (no movement)
+                // seeks to the touched point on release.
+                const width = trackWidthRef.current
+                const startProgress = width > 0
+                    ? clamp01(evt.nativeEvent.locationX / width)
+                    : liveProgressRef.current
                 startProgressRef.current = startProgress
                 scrubProgressRef.current = startProgress
                 setScrubProgress(startProgress)
@@ -94,12 +98,45 @@ export default function AudioProgressBar({
         }
     }
 
+    const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
+        const { actionName } = event.nativeEvent
+        const delta = actionName === 'increment' ? 15 : actionName === 'decrement' ? -15 : 0
+        if (delta === 0) return
+        const target = clampSeekTarget(currentTime + delta, duration)
+        if (target === null) return
+        hapticLight()
+        onSeekRef.current(target)
+    }
+
     return (
         <View>
             <View
                 {...panResponder.panHandlers}
                 className="justify-center py-4"
                 onLayout={(e) => { trackWidthRef.current = e.nativeEvent.layout.width }}
+                accessible
+                accessibilityRole="adjustable"
+                accessibilityLabel="Playback position"
+                accessibilityState={{ disabled: duration === null }}
+                accessibilityValue={
+                    duration !== null
+                        ? {
+                            min: 0,
+                            max: Math.round(duration),
+                            now: Math.min(Math.round(duration), Math.max(0, Math.round(currentTime))),
+                            text: `${formatDuration(currentTime)} of ${formatDuration(duration)}`,
+                        }
+                        : { text: `${formatDuration(currentTime)} elapsed, duration unknown` }
+                }
+                accessibilityActions={
+                    duration !== null
+                        ? [
+                            { name: 'increment', label: 'Forward 15 seconds' },
+                            { name: 'decrement', label: 'Rewind 15 seconds' },
+                        ]
+                        : undefined
+                }
+                onAccessibilityAction={handleAccessibilityAction}
             >
                 <View className="h-[3px] w-full overflow-hidden rounded-full bg-white/15">
                     <View

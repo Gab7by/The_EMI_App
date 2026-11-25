@@ -1,6 +1,6 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** In progress — steps 1–3 implemented (2026-11-25); manual QA deferred to one preview build; steps 4–7 awaiting approval
+**Status:** In progress — steps 1–4 implemented (2026-11-25); manual QA deferred to one preview build; steps 5–7 awaiting approval
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -20,7 +20,7 @@ before L-4 is marked done.
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
 | Unit tests | `npm test` | ✅ 48/48 pass (5 suites) |
 
-Last run: 2026-11-25, step 3 (device QA deferred to the preview build).
+Last run: 2026-11-25, step 4 (device QA deferred to the preview build).
 
 Notes:
 
@@ -38,7 +38,7 @@ Notes:
 | 1a | Platform-aware trust: Android may use its own Ogg duration after load; iOS may not | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — platform-aware duration trust` | 2026-11-25 |
 | 2 | Trusted duration + `—:—` state (player + mini player; list untouched) | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 2 — trusted duration` | 2026-11-25 (QA deferred to preview) |
 | 3 | Seek clamp in the scrubber + finite/non-negative guard in `seekTo` | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 3 — seek clamping` | 2026-11-25 (QA deferred to preview) |
-| 4 | Tap-to-seek (`locationX`) + adjustable accessibility | ☐ tsc ☐ lint ☐ test | — | — |
+| 4 | Tap-to-seek from the touch point (`locationX`) + drag from that point + adjustable accessibility | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 4 — tap-to-seek` | 2026-11-25 (QA deferred to preview) |
 | 5 | Metadata follows playback (player + mini player) | ☐ tsc ☐ lint ☐ test | — | — |
 | 6 | Cache/download integrity (`.part`, size check, atomic rename, cache v2) | ☐ tsc ☐ lint ☐ test | — | — |
 | 7 | Full verification + docs + close | ☐ tsc ☐ lint ☐ test | — | — |
