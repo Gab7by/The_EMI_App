@@ -29,7 +29,7 @@ playback to the end.
 
 1. **Explain first.** Before touching code, present the step in plain language:
    what we are trying to achieve, the concrete problem it removes, the risk,
-   and exactly what the user should check on device.
+   and exactly what the user should check at the final preview build.
 2. **Wait for an explicit go.** No implementation until the user says to
    proceed with that step. Approval of the frame/plan does **not** approve the
    steps.
@@ -39,16 +39,26 @@ playback to the end.
    least as well as before.
 5. **Checks after each step.** `npx tsc --noEmit`, `npm run lint`,
    `npm test` (new tests where the step adds logic). Report the results.
-6. **Commit per step.** One commit per approved step, message
+6. **Device QA is deferred.** The user cannot run a localhost dev build (no
+   USB), so steps are not gated on per-step device testing. Each step closes on
+   automated checks plus a review of the diff. The manual QA matrix runs once on
+   a preview build (`eas build --profile preview`) after Step 6, recorded in
+   Step 7.
+7. **Commit per step.** One commit per approved step, message
    `fix(library): L-4 step N — <what>`.
-7. **Stop if reality contradicts this plan.** If a file, API, or assumption
+8. **Stop if reality contradicts this plan.** If a file, API, or assumption
    differs from what is written here, stop and report before improvising.
-8. **Never** touch backend functions, migrations, RLS, storage policies,
+9. **Never** touch backend functions, migrations, RLS, storage policies,
    egress configuration, or dependencies in L-4.
-9. **Record.** After each step, append the outcome to `verification.md`
-   (step log + checks + any manual QA done).
+10. **Record.** After each step, append the outcome to `verification.md`
+    (step log + checks + any manual QA done).
 
 ## Steps (a gate before each)
+
+Device checks listed under each step are the QA script for the final preview
+build. They are recorded here so nothing is forgotten, but they are not a
+mid-step gate: a step closes on automated checks + review, and the preview
+build validates the combined result.
 
 ### Step 1 — Pure playback helpers + tests
 
@@ -136,7 +146,7 @@ real DB duration must keep its total; an iOS `.ogg` without one must show
 must stay unchanged (database-only). Guests never reach this screen, but
 re-check the locked state afterwards.
 
-**User verifies on device (both platforms, member account):**
+**Preview-build QA (both platforms, member account):**
 
 - "DELIVER ME FROM DEATH" total is `76:34` on iOS (the old `97663:11` values
   are gone).
@@ -180,7 +190,7 @@ look like the recording reloaded. Clamping removes the trigger.
 playback at `0` or the end; tests + the helper guard against that. Patch 1 in
 `useRecordingPlayer` already sets seek tolerance; do not remove it.
 
-**User verifies on device (both platforms):**
+**Preview-build QA (both platforms):**
 
 - Drag near the end and release: playback lands at the end but does not
   auto-advance to the next recording.
@@ -226,7 +236,7 @@ finger, double seeks, missed taps). The existing decoupling of scrub position
 from live status must be preserved. iOS seek landing may still be approximate
 until B2; it must not jump to the end.
 
-**User verifies on device (both platforms):**
+**Preview-build QA (both platforms):**
 
 - Tap at ~25%, ~50%, ~75%: playback moves to roughly that point; no end-jump.
 - Drag from the current position: preview follows the finger, one seek on
@@ -270,7 +280,7 @@ Mitigation: render from the hook's own queue (the list the player is actually
 iterating), fall back to `activeRecording`, and never index out of bounds.
 Do not auto-close the player on refetch.
 
-**User verifies on device (both platforms):**
+**Preview-build QA (both platforms):**
 
 - Start recording A, press Next → title/artwork/date/duration and mini player
   all show B.
@@ -322,7 +332,7 @@ when an expected size is actually known; otherwise accept a non-empty file
 after a successful download. Disk errors must degrade to streaming, never to
 a crash.
 
-**User verifies on device (both platforms):**
+**Preview-build QA (both platforms):**
 
 - Download a recording → it completes, plays locally, shares/saves as before.
 - Kill the app mid-download → relaunch: the recording is not treated as

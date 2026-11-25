@@ -1,12 +1,13 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** In progress — step 1 complete; step 2 implemented (2026-11-25), awaiting device QA; steps 3–7 awaiting approval
+**Status:** In progress — steps 1–2 implemented (2026-11-25); manual QA deferred to one preview build; steps 3–7 awaiting approval
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
 Implementation is step-gated. This file is filled in as each step is approved,
-implemented, and checked. A step is not complete until its row is recorded
-here with the checks that ran.
+implemented, and checked. A step is recorded here when its automated checks
+pass; the manual matrix is completed once on the preview build before L-4 is
+marked done.
 
 ## Automated Checks
 
@@ -19,7 +20,7 @@ before L-4 is marked done.
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
 | Unit tests | `npm test` | ✅ 48/48 pass (5 suites) |
 
-Last run: 2026-11-25, step 2 (device QA pending).
+Last run: 2026-11-25, step 2 (device QA deferred to the preview build).
 
 Notes:
 
@@ -35,8 +36,7 @@ Notes:
 |---|---|---|---|---|
 | 1 | `lib/recording-playback.ts` + `lib/recording-playback.test.ts` | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — pure playback helpers` | 2026-11-24 |
 | 1a | Platform-aware trust: Android may use its own Ogg duration after load; iOS may not | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — platform-aware duration trust` | 2026-11-25 |
-| 2 | Trusted duration + `—:—` state (player + mini player; list untouched) | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 2 — trusted duration` | 2026-11-25 (device QA pending) |
-| 2 | Trusted duration + unknown `—:—` state (library, player, scrubber) | ☐ tsc ☐ lint ☐ test | — | — |
+| 2 | Trusted duration + `—:—` state (player + mini player; list untouched) | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 2 — trusted duration` | 2026-11-25 (QA deferred to preview) |
 | 3 | Seek clamping + `seekTo` guard | ☐ tsc ☐ lint ☐ test | — | — |
 | 4 | Tap-to-seek (`locationX`) + adjustable accessibility | ☐ tsc ☐ lint ☐ test | — | — |
 | 5 | Metadata follows playback (player + mini player) | ☐ tsc ☐ lint ☐ test | — | — |
@@ -61,10 +61,23 @@ Notes:
 - `seekTargetFromRatio`: ratio clamping and `null` without duration.
 - `formatPlaybackDuration`: `mm:ss` and `—:—`.
 
+## Preview Build (single QA pass)
+
+A localhost dev build is not available (no USB), so the matrix below is run
+once, on a preview build after Step 6, instead of after every step:
+
+```bash
+eas build --profile preview --platform ios
+eas build --profile preview --platform android
+```
+
+Install via internal distribution, then work through sections A–E. Steps 1–6
+close on automated checks + review; this build is the gate for Step 7.
+
 ## Manual QA Matrix
 
-Run on a physical iOS device and a physical Android device. Mark each cell
-`pass`, `fail`, or `n/a` (with a reason).
+Run on the preview build installed on a physical iOS device and a physical
+Android device. Mark each cell `pass`, `fail`, or `n/a` (with a reason).
 
 ### A. Duration display and unknown state
 

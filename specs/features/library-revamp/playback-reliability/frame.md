@@ -108,6 +108,9 @@ When L-4 is done:
   Supabase project (`.agents/rules/testing-and-release.md`).
 - One step at a time, with a plain-language explanation and explicit approval
   before each step (see `plan.md` → Implementation Protocol).
+- Manual QA is consolidated into one preview build after the code steps (no
+  localhost dev build is available); steps close on automated checks and a
+  diff review.
 
 ## Evidence
 
