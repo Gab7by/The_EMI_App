@@ -1,8 +1,8 @@
 import { formatDuration } from '@/lib/formatters'
-import { hapticLight } from '@/lib/haptics'
+import { hapticLight, hapticMedium, hapticSelection } from '@/lib/haptics'
 import { clampSeekTarget, formatPlaybackDuration, playbackProgress, seekTargetFromRatio } from '@/lib/recording-playback'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, PanResponder, Text, View, type AccessibilityActionEvent } from 'react-native'
+import { Animated, PanResponder, Text, View, type AccessibilityActionEvent, type TextStyle } from 'react-native'
 
 interface AudioProgressBarProps {
     currentTime: number
@@ -11,6 +11,15 @@ interface AudioProgressBarProps {
     duration: number | null
     onSeek: (seconds: number) => void
 }
+
+/** Haptic detents crossed while dragging. Ten is enough to make the drag feel
+ *  like a real friction wheel without machine-gunning the vibrator on a
+ *  three-hour sermon. */
+const DETENTS = 10
+
+/** How long the scrubbed position stays on screen after release while the
+ *  player catches up (status ticks arrive roughly every 500ms). */
+const PENDING_SEEK_HOLD_MS = 1200
 
 /**
  * A tap-AND-drag scrubber. The previous version only supported tap-to-seek
@@ -23,6 +32,13 @@ interface AudioProgressBarProps {
  * own ~500ms cadence) - otherwise the thumb fights the user's finger,
  * snapping back toward the real playback position on every status update.
  * `onSeek` is only called once, on release.
+ *
+ * Feedback is deliberately layered so the gesture feels physical:
+ * touch-down gives a light impact and grows the thumb, dragging ticks through
+ * ten haptic detents, and release gives a medium impact as the seek commits.
+ * The scrubbed position is also held for a moment after release, otherwise
+ * the thumb visibly snaps back to the old time before the player reports the
+ * new one.
  */
 export default function AudioProgressBar({
     currentTime,
@@ -31,12 +47,17 @@ export default function AudioProgressBar({
 }: AudioProgressBarProps) {
     const [isScrubbing, setIsScrubbing] = useState(false)
     const [scrubProgress, setScrubProgress] = useState(0)
+    // The position shown after a release, until the player reports where it
+    // actually landed. Ratios (0..1), like every other position here.
+    const [pendingProgress, setPendingProgress] = useState<number | null>(null)
 
     const trackWidthRef = useRef(0)
     const startProgressRef = useRef(0)
     const scrubProgressRef = useRef(0)
     const durationRef = useRef(duration)
     const onSeekRef = useRef(onSeek)
+    const lastDetentRef = useRef(0)
+    const pendingUntilRef = useRef(0)
     const thumbScale = useRef(new Animated.Value(1)).current
 
     useEffect(() => { durationRef.current = duration }, [duration])
@@ -51,17 +72,57 @@ export default function AudioProgressBar({
     const liveProgressRef = useRef(liveProgress)
     useEffect(() => { liveProgressRef.current = liveProgress }, [liveProgress])
 
-    const displayedProgress = isScrubbing ? scrubProgress : liveProgress
-    const displayedTime = isScrubbing ? scrubProgress * (duration ?? 0) : currentTime
+    // The player needs a status tick or two to report the post-seek position.
+    // Hold the scrubbed position until it converges (or the hold window
+    // expires, if the platform lands somewhere slightly different - which
+    // iOS does for Ogg).
+    useEffect(() => {
+        if (pendingProgress === null) return
+        const settled = Math.abs(liveProgress - pendingProgress) <= 0.02
+        if (settled || Date.now() >= pendingUntilRef.current) setPendingProgress(null)
+    }, [liveProgress, pendingProgress])
+
+    // A different recording (different trusted duration) invalidates any hold.
+    useEffect(() => { setPendingProgress(null) }, [duration])
+
+    const isHoldingPosition = pendingProgress !== null
+    const displayedProgress = isScrubbing ? scrubProgress : pendingProgress ?? liveProgress
+    const displayedTime = isScrubbing || isHoldingPosition
+        ? displayedProgress * (duration ?? 0)
+        : currentTime
+
+    /** Sends one seek and shows where it landed until the player catches up. */
+    const commitSeek = (target: number) => {
+        onSeekRef.current(target)
+        if (duration !== null && duration > 0) {
+            setPendingProgress(target / duration)
+            pendingUntilRef.current = Date.now() + PENDING_SEEK_HOLD_MS
+        }
+    }
+
+    const finishScrub = (announce: boolean) => {
+        Animated.spring(thumbScale, { toValue: 1, useNativeDriver: true, friction: 6 }).start()
+        setIsScrubbing(false)
+        // The tested helper clamps the ratio to 0..1 and returns null when the
+        // duration is unknown, so no caller can release an out-of-range seek.
+        const target = seekTargetFromRatio(scrubProgressRef.current, durationRef.current)
+        if (target === null) return
+        commitSeek(target)
+        if (announce) hapticMedium()
+    }
 
     const panResponder = useRef(
         PanResponder.create({
             onStartShouldSetPanResponder: () => durationRef.current !== null,
             onMoveShouldSetPanResponder: (_evt, gestureState) =>
                 durationRef.current !== null && Math.abs(gestureState.dx) > 2,
+            // Once the bar has the gesture, keep it: letting a parent steal it
+            // mid-drag would leave the thumb stranded away from the finger.
+            onPanResponderTerminationRequest: () => false,
             onPanResponderGrant: (evt) => {
                 if (durationRef.current === null) return
                 hapticLight()
+                setPendingProgress(null)
                 // Absolute positioning: touching the bar means "go to this
                 // point", not "start where playback already is". The thumb
                 // moves under the finger immediately, and a tap (no movement)
@@ -72,47 +133,47 @@ export default function AudioProgressBar({
                     : liveProgressRef.current
                 startProgressRef.current = startProgress
                 scrubProgressRef.current = startProgress
+                // Seed the detent so touching down does not immediately tick.
+                lastDetentRef.current = Math.round(startProgress * DETENTS)
                 setScrubProgress(startProgress)
                 setIsScrubbing(true)
                 Animated.spring(thumbScale, { toValue: 1.5, useNativeDriver: true, friction: 6 }).start()
             },
             onPanResponderMove: (_evt, gestureState) => {
-                if (trackWidthRef.current === 0) return
-                const next = clamp01(startProgressRef.current + gestureState.dx / trackWidthRef.current)
+                const width = trackWidthRef.current
+                if (width === 0) return
+                const next = clamp01(startProgressRef.current + gestureState.dx / width)
                 scrubProgressRef.current = next
                 setScrubProgress(next)
+
+                const detent = Math.round(next * DETENTS)
+                if (detent !== lastDetentRef.current) {
+                    lastDetentRef.current = detent
+                    hapticSelection()
+                }
             },
-            onPanResponderRelease: () => finishScrub(),
-            onPanResponderTerminate: () => finishScrub(),
+            onPanResponderRelease: () => finishScrub(true),
+            onPanResponderTerminate: () => finishScrub(false),
         })
     ).current
-
-    const finishScrub = () => {
-        Animated.spring(thumbScale, { toValue: 1, useNativeDriver: true, friction: 6 }).start()
-        setIsScrubbing(false)
-        // The tested helper clamps the ratio to 0..1 and returns null when the
-        // duration is unknown, so no caller can release an out-of-range seek.
-        const target = seekTargetFromRatio(scrubProgressRef.current, durationRef.current)
-        if (target !== null) {
-            onSeekRef.current(target)
-        }
-    }
 
     const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
         const { actionName } = event.nativeEvent
         const delta = actionName === 'increment' ? 15 : actionName === 'decrement' ? -15 : 0
         if (delta === 0) return
-        const target = clampSeekTarget(currentTime + delta, duration)
+        // Step from the displayed time, not the raw prop, so repeated presses
+        // accumulate even before the player reports the previous one.
+        const target = clampSeekTarget(displayedTime + delta, duration)
         if (target === null) return
         hapticLight()
-        onSeekRef.current(target)
+        commitSeek(target)
     }
 
     return (
         <View>
             <View
                 {...panResponder.panHandlers}
-                className="justify-center py-4"
+                className="justify-center py-5"
                 onLayout={(e) => { trackWidthRef.current = e.nativeEvent.layout.width }}
                 accessible
                 accessibilityRole="adjustable"
@@ -138,7 +199,9 @@ export default function AudioProgressBar({
                 }
                 onAccessibilityAction={handleAccessibilityAction}
             >
-                <View className="h-[3px] w-full overflow-hidden rounded-full bg-white/15">
+                {/* Track brightens while held, so the bar itself reads as
+                    "picked up" rather than just moving a dot on a line. */}
+                <View className={`h-1 w-full overflow-hidden rounded-full ${isScrubbing ? 'bg-white/25' : 'bg-white/15'}`}>
                     <View
                         className="h-full rounded-full bg-[#D7FF00]"
                         style={{ width: `${displayedProgress * 100}%` }}
@@ -151,19 +214,25 @@ export default function AudioProgressBar({
                 {duration !== null ? (
                     <Animated.View
                         pointerEvents="none"
-                        className="absolute h-5 w-5 items-center justify-center rounded-full"
+                        className="absolute h-6 w-6 items-center justify-center rounded-full"
                         style={{
                             left: `${displayedProgress * 100}%`,
-                            marginLeft: -10,
+                            marginLeft: -12,
                             transform: [{ scale: thumbScale }],
                         }}
                     >
+                        {isScrubbing ? (
+                            <View
+                                className="absolute h-6 w-6 rounded-full"
+                                style={{ backgroundColor: 'rgba(215, 255, 0, 0.18)' }}
+                            />
+                        ) : null}
                         <View
-                            className="h-3 w-3 rounded-full bg-[#D7FF00]"
+                            className="h-3.5 w-3.5 rounded-full bg-[#D7FF00]"
                             style={{
                                 shadowColor: '#D7FF00',
-                                shadowOpacity: isScrubbing ? 0.8 : 0,
-                                shadowRadius: 6,
+                                shadowOpacity: isScrubbing ? 0.9 : 0,
+                                shadowRadius: 8,
                                 shadowOffset: { width: 0, height: 0 },
                             }}
                         />
@@ -174,15 +243,22 @@ export default function AudioProgressBar({
             {/* Time display - while scrubbing, the left label previews where
                 release would land, so dragging gives real-time feedback. */}
             <View className="flex-row justify-between">
-                <Text className={`text-[11px] ${isScrubbing ? 'font-semibold text-[#D7FF00]' : 'text-[#B7C0BC]'}`}>
+                <Text
+                    className={`text-[11px] ${isScrubbing ? 'font-semibold text-[#D7FF00]' : 'text-[#B7C0BC]'}`}
+                    style={TABULAR_NUMS}
+                >
                     {formatDuration(displayedTime)}
                 </Text>
-                <Text className="text-[11px] text-[#B7C0BC]">
+                <Text className="text-[11px] text-[#B7C0BC]" style={TABULAR_NUMS}>
                     {formatPlaybackDuration(duration)}
                 </Text>
             </View>
         </View>
     )
 }
+
+// Fixed-width digits stop the elapsed label from jittering as the numbers
+// change under a moving finger.
+const TABULAR_NUMS: TextStyle = { fontVariant: ['tabular-nums'] }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))

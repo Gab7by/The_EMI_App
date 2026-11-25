@@ -1,6 +1,6 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** In progress — steps 1–4 implemented (2026-11-25); manual QA deferred to one preview build; steps 5–7 awaiting approval
+**Status:** In progress — steps 1–4 (incl. the step 4 feel pass) implemented (2026-11-25); manual QA deferred to one preview build; steps 5–7 awaiting approval
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -20,7 +20,7 @@ before L-4 is marked done.
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
 | Unit tests | `npm test` | ✅ 48/48 pass (5 suites) |
 
-Last run: 2026-11-25, step 4 (device QA deferred to the preview build).
+Last run: 2026-11-25, step 4b (device QA deferred to the preview build).
 
 Notes:
 
@@ -39,6 +39,7 @@ Notes:
 | 2 | Trusted duration + `—:—` state (player + mini player; list untouched) | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 2 — trusted duration` | 2026-11-25 (QA deferred to preview) |
 | 3 | Seek clamp in the scrubber + finite/non-negative guard in `seekTo` | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 3 — seek clamping` | 2026-11-25 (QA deferred to preview) |
 | 4 | Tap-to-seek from the touch point (`locationX`) + drag from that point + adjustable accessibility | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 4 — tap-to-seek` | 2026-11-25 (QA deferred to preview) |
+| 4b | Scrubber feel: ten haptic detents while dragging, medium impact on commit, scrubbed position held after release, 14px thumb with a halo and a 40px touch band | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 4 — scrubber feel` | 2026-11-25 (QA deferred to preview) |
 | 5 | Metadata follows playback (player + mini player) | ☐ tsc ☐ lint ☐ test | — | — |
 | 6 | Cache/download integrity (`.part`, size check, atomic rename, cache v2) | ☐ tsc ☐ lint ☐ test | — | — |
 | 7 | Full verification + docs + close | ☐ tsc ☐ lint ☐ test | — | — |
