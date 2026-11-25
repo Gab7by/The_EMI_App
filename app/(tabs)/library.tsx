@@ -83,7 +83,27 @@ export default function LibraryScreen() {
         playbackRate,
         currentIndex,
         setRecordings,
+        recordings: playerQueue,
     } = useRecordingPlayer()
+
+    // The player can change what is playing on its own (Next/Previous, and
+    // auto-advance when a recording ends), while `activeRecording` is only set
+    // when a row is tapped. Deriving the displayed recording from the player's
+    // own queue keeps the title, artwork, date and duration in sync with what
+    // is actually audible.
+    //
+    // `loadingId` is set synchronously when a load starts, so tapping another
+    // row shows it immediately rather than showing the previous one until the
+    // new source resolves. `activeRecording` remains the "player is open" flag:
+    // once it is cleared (Stop) nothing is rendered, even if the hook still
+    // holds a queue and an index.
+    const loadingRecording = loadingId
+        ? playerQueue.find((item) => item.id === loadingId) ?? null
+        : null
+    const queueRecording = currentIndex !== null ? playerQueue[currentIndex] ?? null : null
+    const currentRecording = activeRecording
+        ? loadingRecording ?? queueRecording ?? activeRecording
+        : null
 
     const filteredRecordings = useMemo(() => {
         const query = searchQuery.trim().toLowerCase()
@@ -177,14 +197,16 @@ export default function LibraryScreen() {
             { text: 'Cancel', style: 'cancel' },
             { text: 'Delete', style: 'destructive', onPress: async () => {
                 if (await deleteRecording(recording)) {
-                    if (activeRecording?.id === recording.id) handleStop()
+                    // Compare against what is actually playing, not just the
+                    // last-tapped row: auto-advance moves playback on.
+                    if (currentRecording?.id === recording.id) handleStop()
                     queryClient.invalidateQueries({ queryKey: ['recordings'] })
                 } else {
                     Alert.alert('Could not delete sermon', 'Check your Supabase delete policy and try again.')
                 }
             } },
         ])
-    }, [activeRecording?.id, handleStop, queryClient])
+    }, [currentRecording?.id, handleStop, queryClient])
 
     const handleAcceptDisclaimer = useCallback(() => {
         setShowDisclaimer(false)
@@ -215,9 +237,9 @@ export default function LibraryScreen() {
     // (ExoPlayer parses Ogg correctly) and iOS only for Apple-native formats.
     // Unknown resolves to null, which the player renders as —:— and disables
     // scrubbing. The list rows still read duration_seconds directly.
-    const trustedDuration = resolveTrustedDuration(activeRecording, duration, Platform.OS)
+    const trustedDuration = resolveTrustedDuration(currentRecording, duration, Platform.OS)
     const activeProgress = playbackProgress(currentTime, trustedDuration)
-    const showMiniPlayer = !!activeRecording && !playerVisible
+    const showMiniPlayer = !!currentRecording && !playerVisible
     const miniPlayerBottom = getTabBarBottomOffset(insets.bottom) + TAB_BAR_HEIGHT + 10
 
     return (
@@ -544,9 +566,9 @@ export default function LibraryScreen() {
                     </Modal>
                 )}
 
-                {showMiniPlayer && activeRecording ? (
+                {showMiniPlayer && currentRecording ? (
                     <MiniPlayerBar
-                        recording={activeRecording}
+                        recording={currentRecording}
                         isPlaying={isPlaying}
                         progress={activeProgress}
                         bottom={miniPlayerBottom}
@@ -556,11 +578,11 @@ export default function LibraryScreen() {
                     />
                 ) : null}
 
-                {activeRecording && (
+                {currentRecording && (
                     <RecordingPlayerScreen
                         visible={playerVisible}
-                        recording={activeRecording}
-                        recordings={filteredRecordings}
+                        recording={currentRecording}
+                        recordings={playerQueue}
                         currentIndex={currentIndex ?? 0}
                         isPlaying={isPlaying}
                         currentTime={currentTime}
