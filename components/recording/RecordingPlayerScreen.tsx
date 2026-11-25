@@ -1,5 +1,6 @@
 import { formatDuration, formatRecordingDate } from '@/lib/formatters'
 import { hapticLight, hapticMedium } from '@/lib/haptics'
+import { clampSeekTarget } from '@/lib/recording-playback'
 import { getPlaylistColor } from '@/lib/recording-ui'
 import { Recording } from '@/types/podcast-types'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
@@ -18,7 +19,7 @@ interface RecordingPlayerScreenProps {
     currentIndex: number
     isPlaying: boolean
     currentTime: number
-    duration: number
+    duration: number | null
     isLoaded: boolean
     playbackRate: number
     onClose: () => void
@@ -92,6 +93,18 @@ export default function RecordingPlayerScreen({
         hapticLight()
         onSetPlaybackRate(rate)
     }
+
+    // Without a trusted duration the ±15 buttons have nothing safe to clamp to,
+    // so they are disabled. (Rewind alone would be safe, but keeping the pair
+    // consistent avoids a forward button that can overshoot the real end.)
+    const seekBy = (delta: number) => {
+        const target = clampSeekTarget(currentTime + delta, duration)
+        if (target === null) return
+        hapticLight()
+        onSeek(target)
+    }
+
+    const canSeekByStep = duration !== null
 
     return (
         <Modal
@@ -238,9 +251,11 @@ export default function RecordingPlayerScreen({
                                 available width and pushed rewind-15 off the left edge. */}
                             <View className="mt-7 w-full flex-row items-center justify-between px-1">
                                 <TouchableOpacity
-                                    onPress={() => { hapticLight(); onSeek(Math.max(0, currentTime - 15)) }}
+                                    onPress={() => seekBy(-15)}
+                                    disabled={!canSeekByStep}
                                     className="h-11 w-11 items-center justify-center rounded-full bg-white/10"
                                     activeOpacity={0.7}
+                                    style={{ opacity: canSeekByStep ? 1 : 0.4 }}
                                 >
                                     <MaterialCommunityIcons name="rewind-15" size={20} color="#F4F5F0" />
                                 </TouchableOpacity>
@@ -292,9 +307,11 @@ export default function RecordingPlayerScreen({
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
-                                    onPress={() => { hapticLight(); onSeek(Math.min(duration, currentTime + 15)) }}
+                                    onPress={() => seekBy(15)}
+                                    disabled={!canSeekByStep}
                                     className="h-11 w-11 items-center justify-center rounded-full bg-white/10"
                                     activeOpacity={0.7}
+                                    style={{ opacity: canSeekByStep ? 1 : 0.4 }}
                                 >
                                     <MaterialCommunityIcons name="fast-forward-15" size={20} color="#F4F5F0" />
                                 </TouchableOpacity>

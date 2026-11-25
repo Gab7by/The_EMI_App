@@ -1,6 +1,6 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** In progress — step 1 complete + platform-aware correction (2026-11-25); steps 2–7 awaiting approval
+**Status:** In progress — step 1 complete; step 2 implemented (2026-11-25), awaiting device QA; steps 3–7 awaiting approval
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -19,7 +19,7 @@ before L-4 is marked done.
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
 | Unit tests | `npm test` | ✅ 48/48 pass (5 suites) |
 
-Last run: 2026-11-25, step 1 + platform-aware correction.
+Last run: 2026-11-25, step 2 (device QA pending).
 
 Notes:
 
@@ -35,6 +35,7 @@ Notes:
 |---|---|---|---|---|
 | 1 | `lib/recording-playback.ts` + `lib/recording-playback.test.ts` | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — pure playback helpers` | 2026-11-24 |
 | 1a | Platform-aware trust: Android may use its own Ogg duration after load; iOS may not | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 1 — platform-aware duration trust` | 2026-11-25 |
+| 2 | Trusted duration + `—:—` state (player + mini player; list untouched) | ✅ tsc ✅ lint ✅ test | `fix(library): L-4 step 2 — trusted duration` | 2026-11-25 (device QA pending) |
 | 2 | Trusted duration + unknown `—:—` state (library, player, scrubber) | ☐ tsc ☐ lint ☐ test | — | — |
 | 3 | Seek clamping + `seekTo` guard | ☐ tsc ☐ lint ☐ test | — | — |
 | 4 | Tap-to-seek (`locationX`) + adjustable accessibility | ☐ tsc ☐ lint ☐ test | — | — |

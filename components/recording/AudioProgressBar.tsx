@@ -1,11 +1,14 @@
 import { formatDuration } from '@/lib/formatters'
 import { hapticLight } from '@/lib/haptics'
+import { formatPlaybackDuration, playbackProgress } from '@/lib/recording-playback'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, PanResponder, Text, View } from 'react-native'
 
 interface AudioProgressBarProps {
     currentTime: number
-    duration: number
+    /** Trusted duration, or null when it is unknown/untrusted (e.g. Ogg on
+     *  iOS with no database value). Null hides the thumb and disables seeking. */
+    duration: number | null
     onSeek: (seconds: number) => void
 }
 
@@ -39,7 +42,7 @@ export default function AudioProgressBar({
     useEffect(() => { durationRef.current = duration }, [duration])
     useEffect(() => { onSeekRef.current = onSeek }, [onSeek])
 
-    const liveProgress = duration > 0 ? Math.min(1, currentTime / duration) : 0
+    const liveProgress = playbackProgress(currentTime, duration)
 
     // PanResponder.create() below only ever runs once (useRef), so every
     // handler it's given closes over whatever `liveProgress` was on that
@@ -52,13 +55,15 @@ export default function AudioProgressBar({
     useEffect(() => { liveProgressRef.current = liveProgress }, [liveProgress])
 
     const displayedProgress = isScrubbing ? scrubProgress : liveProgress
-    const displayedTime = isScrubbing ? scrubProgress * duration : currentTime
+    const displayedTime = isScrubbing ? scrubProgress * (duration ?? 0) : currentTime
 
     const panResponder = useRef(
         PanResponder.create({
-            onStartShouldSetPanResponder: () => true,
-            onMoveShouldSetPanResponder: (_evt, gestureState) => Math.abs(gestureState.dx) > 2,
+            onStartShouldSetPanResponder: () => durationRef.current !== null,
+            onMoveShouldSetPanResponder: (_evt, gestureState) =>
+                durationRef.current !== null && Math.abs(gestureState.dx) > 2,
             onPanResponderGrant: () => {
+                if (durationRef.current === null) return
                 hapticLight()
                 const startProgress = liveProgressRef.current
                 startProgressRef.current = startProgress
@@ -81,8 +86,9 @@ export default function AudioProgressBar({
     const finishScrub = () => {
         Animated.spring(thumbScale, { toValue: 1, useNativeDriver: true, friction: 6 }).start()
         setIsScrubbing(false)
-        if (durationRef.current > 0) {
-            onSeekRef.current(scrubProgressRef.current * durationRef.current)
+        const trustedDuration = durationRef.current
+        if (trustedDuration !== null) {
+            onSeekRef.current(scrubProgressRef.current * trustedDuration)
         }
     }
 
@@ -101,26 +107,29 @@ export default function AudioProgressBar({
                 </View>
 
                 {/* Thumb - a larger invisible touch target around a small visible dot,
-                    so scrubbing is comfortable without the track itself looking heavy. */}
-                <Animated.View
-                    pointerEvents="none"
-                    className="absolute h-5 w-5 items-center justify-center rounded-full"
-                    style={{
-                        left: `${displayedProgress * 100}%`,
-                        marginLeft: -10,
-                        transform: [{ scale: thumbScale }],
-                    }}
-                >
-                    <View
-                        className="h-3 w-3 rounded-full bg-[#D7FF00]"
+                    so scrubbing is comfortable without the track itself looking heavy.
+                    Hidden entirely while the duration is unknown. */}
+                {duration !== null ? (
+                    <Animated.View
+                        pointerEvents="none"
+                        className="absolute h-5 w-5 items-center justify-center rounded-full"
                         style={{
-                            shadowColor: '#D7FF00',
-                            shadowOpacity: isScrubbing ? 0.8 : 0,
-                            shadowRadius: 6,
-                            shadowOffset: { width: 0, height: 0 },
+                            left: `${displayedProgress * 100}%`,
+                            marginLeft: -10,
+                            transform: [{ scale: thumbScale }],
                         }}
-                    />
-                </Animated.View>
+                    >
+                        <View
+                            className="h-3 w-3 rounded-full bg-[#D7FF00]"
+                            style={{
+                                shadowColor: '#D7FF00',
+                                shadowOpacity: isScrubbing ? 0.8 : 0,
+                                shadowRadius: 6,
+                                shadowOffset: { width: 0, height: 0 },
+                            }}
+                        />
+                    </Animated.View>
+                ) : null}
             </View>
 
             {/* Time display - while scrubbing, the left label previews where
@@ -130,7 +139,7 @@ export default function AudioProgressBar({
                     {formatDuration(displayedTime)}
                 </Text>
                 <Text className="text-[11px] text-[#B7C0BC]">
-                    {formatDuration(duration)}
+                    {formatPlaybackDuration(duration)}
                 </Text>
             </View>
         </View>

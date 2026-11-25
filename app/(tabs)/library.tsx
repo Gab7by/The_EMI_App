@@ -12,6 +12,7 @@ import { BibleReader } from '@/components/podcast/bibleReader'
 import { DEFAULT_BIBLE_TRANSLATION, type BibleTranslationId } from '@/lib/bible'
 import { getTabBarBottomOffset, TAB_BAR_HEIGHT } from '@/constants/tabs'
 import { useRecordingPlayer } from '@/hooks/useRecordingPlayer'
+import { playbackProgress, resolveTrustedDuration } from '@/lib/recording-playback'
 import { deleteRecording, getRecordings, toggleRecordingPublish } from '@/lib/recording'
 import { useAuthStore } from '@/store/authStore'
 import type { Recording } from '@/types/podcast-types'
@@ -20,7 +21,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useCallback, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type LibraryView = 'sermons' | 'bible' | 'books'
@@ -210,7 +211,12 @@ export default function LibraryScreen() {
 
     const visibleRecordings = showDisclaimer ? [] : filteredRecordings
     const hasMore = visibleRecordings.length >= visibleCount
-    const activeProgress = duration > 0 ? currentTime / duration : 0
+    // The database value wins; otherwise Android's player duration is trusted
+    // (ExoPlayer parses Ogg correctly) and iOS only for Apple-native formats.
+    // Unknown resolves to null, which the player renders as —:— and disables
+    // scrubbing. The list rows still read duration_seconds directly.
+    const trustedDuration = resolveTrustedDuration(activeRecording, duration, Platform.OS)
+    const activeProgress = playbackProgress(currentTime, trustedDuration)
     const showMiniPlayer = !!activeRecording && !playerVisible
     const miniPlayerBottom = getTabBarBottomOffset(insets.bottom) + TAB_BAR_HEIGHT + 10
 
@@ -558,7 +564,7 @@ export default function LibraryScreen() {
                         currentIndex={currentIndex ?? 0}
                         isPlaying={isPlaying}
                         currentTime={currentTime}
-                        duration={duration}
+                        duration={trustedDuration}
                         isLoaded={isLoaded}
                         playbackRate={playbackRate}
                         onClose={handleClosePlayer}
