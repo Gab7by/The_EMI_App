@@ -109,7 +109,7 @@ serve(async (req) => {
     // targeted podcast. Admins alone are NOT allowed for stop.
     const { data: targetRecordings, error: targetRecordingsError } = await supabaseAdmin
       .from('podcast_recordings')
-      .select('id, podcast_id')
+      .select('id, podcast_id, egress_id, started_at')
       .in('egress_id', recordingEgressIds)
 
     if (targetRecordingsError) {
@@ -172,43 +172,60 @@ serve(async (req) => {
       }
     }
 
-    const { error: updateError } = await supabaseAdmin
-      .from('podcast_recordings')
-      .update({
+    const endedAtIso = new Date().toISOString()
+    const endedAtMs = Date.parse(endedAtIso)
+
+    const startedAtByEgressId = new Map<string, number>()
+    for (const row of targetRecordings ?? []) {
+      if (!row.egress_id) continue
+      const startMs = row.started_at ? new Date(row.started_at).getTime() : NaN
+      startedAtByEgressId.set(row.egress_id, startMs)
+    }
+
+    const stopErrors: { egressId: string; error: string }[] = []
+
+    for (const egressId of recordingEgressIds) {
+      const startedAtMs = startedAtByEgressId.get(egressId)
+      const update: { status: string; ended_at: string; duration_seconds?: number } = {
         status: 'completed',
-        ended_at: new Date().toISOString(),
-      })
-      .in('egress_id', recordingEgressIds)
-
-    if (updateError) {
-      const message = updateError.message.toLowerCase()
-      const shouldRetryWithoutEndedAt =
-        message.includes('ended_at') ||
-        message.includes('column') ||
-        message.includes('schema cache')
-
-      if (shouldRetryWithoutEndedAt) {
-        const { error: fallbackError } = await supabaseAdmin
-          .from('podcast_recordings')
-          .update({ status: 'completed' })
-          .in('egress_id', recordingEgressIds)
-
-        if (fallbackError) {
-          console.error('recording fallback update error:', fallbackError.message)
-          return json({
-            error: 'Recording stopped but database update failed',
-            details: fallbackError.message,
-            egressIds: recordingEgressIds,
-          }, 500)
-        }
-      } else {
-        console.error('recording update error:', updateError.message)
-        return json({
-          error: 'Recording stopped but database update failed',
-          details: updateError.message,
-          egressIds: recordingEgressIds,
-        }, 500)
+        ended_at: endedAtIso,
       }
+      if (startedAtMs && Number.isFinite(startedAtMs)) {
+        update.duration_seconds = Math.max(0, Math.floor((endedAtMs - startedAtMs) / 1000))
+      }
+
+      const { error: updateError } = await supabaseAdmin
+        .from('podcast_recordings')
+        .update(update)
+        .eq('egress_id', egressId)
+
+      if (updateError) {
+        const message = updateError.message.toLowerCase()
+        const shouldRetryWithoutEndedAt =
+          message.includes('ended_at') ||
+          message.includes('column') ||
+          message.includes('schema cache')
+
+        let errorMessage = updateError.message
+        if (shouldRetryWithoutEndedAt) {
+          const { error: fallbackError } = await supabaseAdmin
+            .from('podcast_recordings')
+            .update({ status: 'completed' })
+            .eq('egress_id', egressId)
+          errorMessage = fallbackError?.message ?? updateError.message
+        }
+        stopErrors.push({ egressId, error: errorMessage })
+      }
+    }
+
+    if (stopErrors.length > 0) {
+      const details = stopErrors.map((e) => `${e.egressId}: ${e.error}`).join('; ')
+      console.error('recording stop update error(s):', details)
+      return json({
+        error: 'Recording stopped but database update failed',
+        details,
+        egressIds: recordingEgressIds,
+      }, 500)
     }
 
     return json({

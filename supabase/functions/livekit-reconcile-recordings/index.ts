@@ -101,7 +101,7 @@ serve(async (req) => {
     // 3) Backfill duration_seconds for completed rows that are missing it.
     const { data: backfillRows, error: backfillError } = await supabase
       .from('podcast_recordings')
-      .select('id, started_at, ended_at')
+      .select('id, started_at, ended_at, live_podcasts!inner(end_time)')
       .eq('status', 'completed')
       .is('duration_seconds', null)
 
@@ -112,11 +112,15 @@ serve(async (req) => {
 
     let backfilled = 0
     for (const row of backfillRows ?? []) {
-      if (!row.started_at || !row.ended_at) continue
-      const durationSeconds = Math.max(
-        0,
-        Math.floor((Date.parse(row.ended_at) - Date.parse(row.started_at)) / 1000)
-      )
+      if (!row.started_at) continue
+      const startMs = new Date(row.started_at).getTime()
+      const endMs = row.ended_at
+        ? new Date(row.ended_at).getTime()
+        : row.live_podcasts?.end_time
+          ? new Date(row.live_podcasts.end_time).getTime()
+          : NaN
+      if (!Number.isFinite(endMs) || !Number.isFinite(startMs)) continue
+      const durationSeconds = Math.max(0, Math.floor((endMs - startMs) / 1000))
       const { error: updateError } = await supabase
         .from('podcast_recordings')
         .update({ duration_seconds: durationSeconds })
@@ -147,7 +151,7 @@ serve(async (req) => {
       }
       const { data: livePodcast, error: liveError } = await supabase
         .from('live_podcasts')
-        .select('status')
+        .select('status, end_time')
         .eq('id', row.podcast_id)
         .maybeSingle()
 
@@ -155,10 +159,18 @@ serve(async (req) => {
 
       if (livePodcast?.status !== 'ended') continue
 
-      // No ended_at or duration: we only know the row is over.
+      // Heal: the row never got an ended_at (finalized blind), so use the live
+      // session's end time as the recording end, then derive the duration.
+      const endMs = livePodcast.end_time ? new Date(livePodcast.end_time).getTime() : NaN
+      const updatePayload: Record<string, unknown> = { status: 'completed' }
+      if (Number.isFinite(endMs) && row.started_at) {
+        updatePayload.ended_at = new Date(endMs).toISOString()
+        updatePayload.duration_seconds = Math.max(0, Math.floor((endMs - new Date(row.started_at).getTime()) / 1000))
+      }
+
       const { error: updateError } = await supabase
         .from('podcast_recordings')
-        .update({ status: 'completed' })
+        .update(updatePayload)
         .eq('id', row.id)
         .eq('status', 'recording')
       diagnostics.push({ id: row.id, updated: !updateError, updateError: updateError?.message ?? null })
