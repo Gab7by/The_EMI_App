@@ -1,8 +1,7 @@
 # Frame — Recording Finalization (L-6)
 
-**Status:** Proposed (2026-11-25). Implementation is step-gated: no code starts
-until this frame and `plan.md` are approved, and each plan step is released
-individually.
+**Status:** Approved (2026-11-25). Steps 1–3 implemented and verified live
+(2026-11-26); sign-off pending the single preview-build QA pass.
 **Roadmap phase:** Phase 11 — Library Revamp (L-6)
 **Feature slug:** `recording-finalization` under `specs/features/library-revamp/`
 
@@ -87,6 +86,13 @@ When L-6 is done:
 - **If no end time exists** (ended-less finalization): heal from the linked
   live session's `end_time` (`live_podcasts.end_time − started_at`). If that is
   unavailable too, leave the duration null — do not invent one.
+- **Only if the result is physically possible** (Steps 2–3): a derived duration is
+  written only when it is positive, no longer than the three-hour egress cap plus
+  a 10-minute stop-lag slack, **and** the stored object is large enough to
+  contain it (at least 4,000 bytes per second; missing/unreadable objects are
+  unverifiable). A resolvable end time can still be the wrong end — a session
+  that outlived a capped or crashed egress — and the player trusts the database
+  value, so implausible values stay `null` rather than becoming a false total.
 
 ## Evidence
 

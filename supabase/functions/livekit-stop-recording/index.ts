@@ -43,6 +43,19 @@ const isTerminalEgressError = (error: unknown) => {
   )
 }
 
+/**
+ * The egress file-output cap is three hours, so no recording file can be longer
+ * than that. If a capped recording is stopped much later, `stop time − started_at`
+ * is the session length, not the recording length. Writing it would make the app
+ * trust a false total, so implausible durations are left null (honest unknown).
+ */
+const MAX_EGRESS_SECONDS = 3 * 60 * 60
+const DURATION_SLACK_SECONDS = 10 * 60
+const isPlausibleDuration = (seconds: number) =>
+  Number.isFinite(seconds) &&
+  seconds > 0 &&
+  seconds <= MAX_EGRESS_SECONDS + DURATION_SLACK_SECONDS
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -191,7 +204,10 @@ serve(async (req) => {
         ended_at: endedAtIso,
       }
       if (startedAtMs && Number.isFinite(startedAtMs)) {
-        update.duration_seconds = Math.max(0, Math.floor((endedAtMs - startedAtMs) / 1000))
+        const durationSeconds = Math.floor((endedAtMs - startedAtMs) / 1000)
+        if (isPlausibleDuration(durationSeconds)) {
+          update.duration_seconds = durationSeconds
+        }
       }
 
       const { error: updateError } = await supabaseAdmin

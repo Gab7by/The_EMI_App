@@ -5,13 +5,52 @@
 // missing it. Uses service-role access; the LiveKit state machine is the
 // source of truth, so only terminal LiveKit statuses finalize rows.
 import { serve } from 'https://deno.land/std/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { EgressClient } from 'https://esm.sh/livekit-server-sdk@2'
 
 // livekit.EgressStatus values (livekit/protocol egress.proto):
 // STARTING=0, ACTIVE=1, ENDING=2, COMPLETE=3, FAILED=4, ABORTED=5,
 // LIMIT_REACHED=6
 const TERMINAL_EGRESS_STATUSES = new Set([2, 3, 4, 5, 6])
+
+// The egress file-output cap is three hours, so no recording file can be longer
+// than that. A duration derived from a session end time can exceed it when the
+// recording capped out while the live session kept running; writing that value
+// would make the app trust a false total. Only plausible durations are written —
+// everything else stays null (honest unknown).
+const MAX_EGRESS_SECONDS = 3 * 60 * 60
+const DURATION_SLACK_SECONDS = 10 * 60
+const isPlausibleDuration = (seconds: number) =>
+  Number.isFinite(seconds) &&
+  seconds > 0 &&
+  seconds <= MAX_EGRESS_SECONDS + DURATION_SLACK_SECONDS
+
+// A cap-only check is not enough: an egress can die seconds into a session while
+// the row keeps running, so the session end resolves to a duration the file
+// cannot hold. Opus audio never falls below ~4 KB/s, so a smaller object cannot
+// contain the claimed seconds. Missing or unreadable objects are unverifiable and
+// therefore never written.
+const MIN_BYTES_PER_SECOND = 4000
+
+const storedObjectBytes = async (
+  supabase: SupabaseClient,
+  filePath: string | null
+): Promise<number | null> => {
+  if (!filePath) return null
+  const { data, error } = await supabase.storage.from('recordings').createSignedUrl(filePath, 60)
+  if (error || !data?.signedUrl) return null
+  try {
+    const head = await fetch(data.signedUrl, { method: 'HEAD' })
+    if (!head.ok) return null
+    const length = Number(head.headers.get('content-length'))
+    return Number.isFinite(length) ? length : null
+  } catch {
+    return null
+  }
+}
+
+const isDurationPossibleForFile = (durationSeconds: number, bytes: number | null) =>
+  bytes !== null && bytes > 0 && durationSeconds * MIN_BYTES_PER_SECOND <= bytes
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -51,7 +90,7 @@ serve(async (req) => {
     // 2) Finalize stuck 'recording' rows whose egress is terminal.
     const { data: rows, error } = await supabase
       .from('podcast_recordings')
-      .select('id, egress_id, status, started_at')
+      .select('id, egress_id, status, started_at, file_path')
       .eq('status', 'recording')
 
     if (error) {
@@ -61,6 +100,7 @@ serve(async (req) => {
 
     const now = new Date().toISOString()
     let reconciled = 0
+    let skipped = 0
     const diagnostics: Array<Record<string, unknown>> = []
 
     for (const row of rows ?? []) {
@@ -72,20 +112,28 @@ serve(async (req) => {
         status: egressInfo.status >= 4 ? 'failed' : 'completed',
       }
 
-      // Prefer LiveKit's own end timestamp for duration; fall back to now.
+      // Only LiveKit's own end timestamp is authoritative. Without it we cannot
+      // know when the file stopped, so the row is finalized without an end time
+      // rather than stamped with "now".
       if (egressInfo.endedAt) {
-        updatePayload.ended_at = new Date(egressInfo.endedAt * 1000).toISOString()
-      } else {
-        updatePayload.ended_at = now
-      }
+        const endMs = egressInfo.endedAt * 1000
+        updatePayload.ended_at = new Date(endMs).toISOString()
 
-      if (row.started_at) {
-        const startMs = Date.parse(row.started_at)
-        const endMs = egressInfo.endedAt
-          ? egressInfo.endedAt * 1000
-          : Date.parse(String(updatePayload.ended_at))
-        if (!Number.isNaN(startMs) && !Number.isNaN(endMs)) {
-          updatePayload.duration_seconds = Math.max(0, Math.floor((endMs - startMs) / 1000))
+        if (row.started_at) {
+          const startMs = Date.parse(row.started_at)
+          if (!Number.isNaN(startMs)) {
+            const durationSeconds = Math.floor((endMs - startMs) / 1000)
+            if (isPlausibleDuration(durationSeconds)) {
+              const bytes = await storedObjectBytes(supabase, row.file_path)
+              if (isDurationPossibleForFile(durationSeconds, bytes)) {
+                updatePayload.duration_seconds = durationSeconds
+              } else {
+                skipped++
+              }
+            } else {
+              skipped++
+            }
+          }
         }
       }
 
@@ -101,7 +149,7 @@ serve(async (req) => {
     // 3) Backfill duration_seconds for completed rows that are missing it.
     const { data: backfillRows, error: backfillError } = await supabase
       .from('podcast_recordings')
-      .select('id, started_at, ended_at, live_podcasts!inner(end_time)')
+      .select('id, started_at, ended_at, file_path, live_podcasts!inner(end_time)')
       .eq('status', 'completed')
       .is('duration_seconds', null)
 
@@ -119,8 +167,20 @@ serve(async (req) => {
         : row.live_podcasts?.end_time
           ? new Date(row.live_podcasts.end_time).getTime()
           : NaN
-      if (!Number.isFinite(endMs) || !Number.isFinite(startMs)) continue
-      const durationSeconds = Math.max(0, Math.floor((endMs - startMs) / 1000))
+      if (!Number.isFinite(endMs) || !Number.isFinite(startMs)) {
+        skipped++
+        continue
+      }
+      const durationSeconds = Math.floor((endMs - startMs) / 1000)
+      if (!isPlausibleDuration(durationSeconds)) {
+        skipped++
+        continue
+      }
+      const bytes = await storedObjectBytes(supabase, row.file_path)
+      if (!isDurationPossibleForFile(durationSeconds, bytes)) {
+        skipped++
+        continue
+      }
       const { error: updateError } = await supabase
         .from('podcast_recordings')
         .update({ duration_seconds: durationSeconds })
@@ -131,11 +191,12 @@ serve(async (req) => {
 
     // 4) Fallback: stuck rows for sessions that already ended — no LiveKit
     // egress state available (LiveKit listEgress doesn't return older egresses).
-    // Finalize them as completed with duration (idempotent; later
+    // Finalize them as completed so they become visible; carry the end time and
+    // duration only when the derived length is plausible (idempotent; a later
     // egress_ended is ignored because the row is no longer 'recording').
     const { data: stuckEnded, error: stuckEndedError } = await supabase
       .from('podcast_recordings')
-      .select('id, egress_id, status, podcast_id, started_at')
+      .select('id, egress_id, status, podcast_id, started_at, file_path')
       .eq('status', 'recording')
       .limit(200)
 
@@ -162,10 +223,25 @@ serve(async (req) => {
       // Heal: the row never got an ended_at (finalized blind), so use the live
       // session's end time as the recording end, then derive the duration.
       const endMs = livePodcast.end_time ? new Date(livePodcast.end_time).getTime() : NaN
+      const startMs = row.started_at ? new Date(row.started_at).getTime() : NaN
+      const durationSeconds = Math.floor((endMs - startMs) / 1000)
       const updatePayload: Record<string, unknown> = { status: 'completed' }
-      if (Number.isFinite(endMs) && row.started_at) {
+
+      // Always finalize so the recording becomes visible, but only carry an end
+      // time and duration when the derived length is physically possible and the
+      // stored file can hold it. A session that outlived a capped or crashed
+      // egress resolves to a false end.
+      let endVerified =
+        Number.isFinite(endMs) && Number.isFinite(startMs) && isPlausibleDuration(durationSeconds)
+      if (endVerified) {
+        const bytes = await storedObjectBytes(supabase, row.file_path)
+        endVerified = isDurationPossibleForFile(durationSeconds, bytes)
+      }
+      if (endVerified) {
         updatePayload.ended_at = new Date(endMs).toISOString()
-        updatePayload.duration_seconds = Math.max(0, Math.floor((endMs - new Date(row.started_at).getTime()) / 1000))
+        updatePayload.duration_seconds = durationSeconds
+      } else {
+        skipped++
       }
 
       const { error: updateError } = await supabase
@@ -177,7 +253,7 @@ serve(async (req) => {
       if (!updateError) reconciled++
     }
 
-    return json({ ok: true, reconciled, backfilled, now, diagnostics })
+    return json({ ok: true, reconciled, backfilled, skipped, now, diagnostics })
   } catch (error) {
     console.error('livekit-reconcile-recordings error:', String(error))
     return json({ ok: false, error: 'Internal server error' }, 500)
