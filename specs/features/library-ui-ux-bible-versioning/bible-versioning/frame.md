@@ -91,6 +91,47 @@ User asked for lighter-weight BBE-only download options. Verified working source
    Public Domain) is a single-translation file:
    `https://raw.githubusercontent.com/seven1m/open-bibles/master/eng-bbe.usfx.xml`.
 
+## Licensing assessment — 2026-11-27: Starter plan and the app's giving feature
+
+User asked whether shipping this production app on the non-commercial Starter
+plan breaches API.Bible usage terms, given that the app has giving but the Bible
+itself is free and not gated.
+
+**Evidence (API.Bible docs, 2026-11-27):**
+- FAQ "What is considered commercial use?": "any use ... in product or service
+  that is monetized ... anything that generates revenue is considered
+  commercial" (examples: ads, licensing fees, in-app promotions, sponsorships,
+  freemium models, paid access).
+- Quick Start "Licensing & Access": commercial examples include
+  **"Fundraising purposes (excluding non-intrusive tithe/donation links)"**;
+  non-commercial examples include **"A free church website"**.
+- "How I can use response data": Starter plan — or Pro/Enterprise created with
+  non-commercial indicated — may only use response data for non-commercial
+  purposes.
+- Per-version copyright notice must be displayed alongside displayed Scripture;
+  Starter also requires visible `https://api.bible` attribution; cache <500
+  consecutive verses, clear ≤14 days.
+- FUMS required for web apps; mobile-only apps with no user-accessible web
+  functionality are exempt.
+
+**App facts (2026-11-27):**
+- `app/(tabs)/giving.tsx` + `lib/giving.ts`: dedicated Giving tab with
+  tithe/offering tiles that open a Paystack donation link
+  (`EXPO_PUBLIC_PAYSTACK_PAYMENT_URL`); no content gating, no ads, no paid
+  access, no in-app purchases.
+- `app/(podcast)/live-podcast-member.tsx`: "Give" item inside a "More" bottom
+  sheet — opt-in, non-intrusive.
+- Some tiles are campaign-specific ("Sonship Conference", "Building Project"),
+  which is the one ambiguous point against the "non-intrusive tithe/donation
+  links" carve-out.
+
+**Assessment:** Starter is defensible for the current design (free, ungated
+Scripture + opt-in donation links closely matches the documented carve-out),
+but the broad "anything that generates revenue" wording and campaign tiles mean
+it is not unambiguous. Safe alternatives: written confirmation from
+support@api.bible, or Pro ($29/mo, commercial, indicates commercial use at
+signup). Decision pending user choice; see verification.md.
+
 ## Success Criteria
 
 - BBE + NKJV/AMP/MSG usable in Library and live podcast per scope.

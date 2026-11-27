@@ -36,6 +36,17 @@ default translation.
 
 ## Steps 2–3 — pending
 
-- Step 2: API.Bible for `nkjv`, `amp`, `msg` (Starter key required).
+**Licensing decision pending (2026-11-27):** Starter appears defensible because
+API.Bible's "Licensing & Access" page excludes "non-intrusive tithe/donation
+links" from commercial use and lists "a free church website" as non-commercial;
+this app's Giving tab and in-room "Give" sheet are opt-in donation links with no
+content gating. However, the FAQ's broader "anything that generates revenue is
+commercial" wording and campaign-specific giving tiles create ambiguity. Await
+user decision: proceed on Starter, request written confirmation from
+support@api.bible, or upgrade to Pro before release (and indicate commercial use
+at signup). Full evidence in [`frame.md`](./frame.md).
+
+- Step 2: API.Bible for `nkjv`, `amp`, `msg` (Starter key is in `.env`; do not
+  read or print its value).
 - Step 3: API.Bible caching (<500 consecutive verses, clear ≤14 days), visible
   `https://api.bible` attribution in-app (Starter requirement).
