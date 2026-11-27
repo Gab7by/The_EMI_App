@@ -30,10 +30,33 @@ const isPlausibleDuration = (seconds: number) =>
 
 // A cap-only check is not enough: an egress can die seconds into a session while
 // the row keeps running, so the session end resolves to a duration the file
-// cannot hold. Opus audio never falls below ~4 KB/s, so a smaller object cannot
-// contain the claimed seconds. Missing or unreadable objects are unverifiable and
-// therefore never written.
-const MIN_BYTES_PER_SECOND = 4000
+// cannot hold. Audio never streams below a codec-appropriate byte rate, so a
+// smaller object cannot contain the claimed seconds. Missing or unreadable
+// objects are unverifiable and therefore never written. The floor is per format:
+// AAC at the 128 kbps the egress emits holds ~16,000 B/s; legacy Ogg/Opus keeps a
+// conservative ~4,000 B/s floor.
+const MIN_BYTES_PER_SECOND = 4_000
+const AAC_MIN_BYTES_PER_SECOND = 16_000
+
+const minBytesPerSecondForFile = (filePath: string | null): number => {
+  if (!filePath) return MIN_BYTES_PER_SECOND
+  const pathOnly = filePath.split('?')[0].split('#')[0].toLowerCase()
+  const ext = pathOnly.match(/\.([a-zA-Z0-9]+)$/)
+  const extName = ext ? ext[1] : ''
+  if (['m4a', 'mp4', 'aac'].includes(extName)) {
+    return AAC_MIN_BYTES_PER_SECOND
+  }
+  return MIN_BYTES_PER_SECOND
+}
+
+const isDurationPossibleForFile = (
+  durationSeconds: number,
+  bytes: number | null,
+  filePath: string | null
+) =>
+  bytes !== null &&
+  bytes > 0 &&
+  durationSeconds * minBytesPerSecondForFile(filePath) <= bytes
 
 const storedObjectBytes = async (
   supabase: SupabaseClient,
@@ -51,9 +74,6 @@ const storedObjectBytes = async (
     return null
   }
 }
-
-const isDurationPossibleForFile = (durationSeconds: number, bytes: number | null) =>
-  bytes !== null && bytes > 0 && durationSeconds * MIN_BYTES_PER_SECOND <= bytes
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -137,7 +157,7 @@ serve(async (req) => {
             const durationSeconds = Math.floor((endMs - startMs) / 1000)
             if (isPlausibleDuration(durationSeconds)) {
               const bytes = await storedObjectBytes(supabase, row.file_path)
-              if (isDurationPossibleForFile(durationSeconds, bytes)) {
+              if (isDurationPossibleForFile(durationSeconds, bytes, row.file_path)) {
                 updatePayload.duration_seconds = durationSeconds
               } else {
                 skipped++
@@ -189,7 +209,7 @@ serve(async (req) => {
         continue
       }
       const bytes = await storedObjectBytes(supabase, row.file_path)
-      if (!isDurationPossibleForFile(durationSeconds, bytes)) {
+      if (!isDurationPossibleForFile(durationSeconds, bytes, row.file_path)) {
         skipped++
         continue
       }
@@ -247,7 +267,7 @@ serve(async (req) => {
         Number.isFinite(endMs) && Number.isFinite(startMs) && isPlausibleDuration(durationSeconds)
       if (endVerified) {
         const bytes = await storedObjectBytes(supabase, row.file_path)
-        endVerified = isDurationPossibleForFile(durationSeconds, bytes)
+        endVerified = isDurationPossibleForFile(durationSeconds, bytes, row.file_path)
       }
       if (endVerified) {
         updatePayload.ended_at = new Date(endMs).toISOString()
