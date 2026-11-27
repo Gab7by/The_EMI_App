@@ -2,8 +2,8 @@
 
 **Status:** Implementation complete (2026-11-27) — Steps 1–3 shipped and
 verified against the live database and the live functions. Step 4 implemented
-and locally verified; its deploy and live over-cap run are pending. Sign-off
-pending the single preview-build QA pass.
+and locally verified, **deployed** (2026-11-27); the live over-cap run is
+pending. Sign-off pending the single preview-build QA pass.
 **Roadmap phase:** Phase 11 — Library Revamp (L-6)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -86,8 +86,9 @@ both must finalize at session end with part 1 keeping the cap as its end.
 
 | Function | Version | `verify_jwt` | Byte check vs. local file |
 |---|---|---|---|
-| `livekit-stop-recording` | 23 | `true` | ✅ `fnv 166ce9d1`, 9,446 chars |
-| `livekit-reconcile-recordings` | 11 | `false` | ✅ `fnv 15b07955`, 10,713 chars |
+| `livekit-stop-recording` | 24 | `true` | ✅ deployed Step 4 (typed upload) |
+| `livekit-reconcile-recordings` | 12 | `false` | ✅ deployed Step 4 (typed upload) |
+| `livekit-egress-ended` | 3 | `false` | ✅ deployed Step 4 (typed upload) |
 
 Two earlier uploads were typed by hand and were wrong — broken CORS header names
 and `LIVEKIT_SECRET` instead of `LIVEKIT_API_SECRET` (stop would have failed
