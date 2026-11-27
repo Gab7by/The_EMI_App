@@ -100,8 +100,19 @@ commercial, overage protection) is the upgrade path.
   ids (`JHN.3.1-JHN.3.2`) and lettered splits (`29a/29b`); temporary debug
   path removed. Deployed source matches `supabase/functions/bible-chapter/index.ts`.
 
+**Error UX + picker (audit fixes 2026-11-27):**
+- `lib/bible/index.ts` reads the proxy's JSON error body from
+  `FunctionsHttpError.context` and `formatBibleError()` maps it to a short
+  user-facing message (not configured / rate limited / translation unavailable
+  / service unavailable / chapter unavailable).
+- `components/podcast/bibleReader.tsx` keeps the actual error, shows it with a
+  **Try again** button, and keeps a distinct "Loading chapter…" state. Verified
+  backend error shape: `POST` with unknown translation → `400 {"error":"Unknown translation"}`.
+- The 6-version switcher is now a horizontal `ScrollView` so no translation is
+  clipped on narrow screens.
+
 **Remaining:** preview-build manual QA — BBE/NKJV/AMP/MSG in Library and live
-podcast, guest access, attribution/copyright visibility. Phase 11 preview QA
-also still open.
+podcast, guest access, attribution/copyright visibility, error + retry states.
+Phase 11 preview QA also still open.
 
 **Licensing:** user chose **Starter** on 2026-11-27; evidence in `frame.md`.

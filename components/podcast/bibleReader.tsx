@@ -4,6 +4,7 @@ import {
   getBibleBook,
   getBibleChapterVerses,
   getBibleChapterVersesAsync,
+  formatBibleError,
   isApiBibleTranslation,
   searchBibleBooks,
   type BibleBook,
@@ -12,7 +13,7 @@ import {
 import { FlashList } from "@shopify/flash-list";
 import { ChevronLeft, ChevronRight, Minus, Plus, Search, Share2, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const MIN_FONT_SIZE = 14;
@@ -301,12 +302,14 @@ const ChapterReaderStep = ({
     verses: string[];
     copyright: string;
     reference: string;
-  }>({ loading: false, verses: [], copyright: "", reference: "" });
+    error: string | null;
+  }>({ loading: false, verses: [], copyright: "", reference: "", error: null });
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!usesApiBible) return;
     let cancelled = false;
-    setApiChapter({ loading: true, verses: [], copyright: "", reference: "" });
+    setApiChapter({ loading: true, verses: [], copyright: "", reference: "", error: null });
     getBibleChapterVersesAsync(book.id, chapter, translation)
       .then((result) => {
         if (!cancelled) {
@@ -315,18 +318,25 @@ const ChapterReaderStep = ({
             verses: result.verses,
             copyright: result.copyright,
             reference: result.reference,
+            error: null,
           });
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (!cancelled) {
-          setApiChapter({ loading: false, verses: [], copyright: "", reference: "" });
+          setApiChapter({
+            loading: false,
+            verses: [],
+            copyright: "",
+            reference: "",
+            error: formatBibleError(err),
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [book.id, chapter, translation, usesApiBible]);
+  }, [book.id, chapter, translation, usesApiBible, reloadKey]);
 
   const verses = usesApiBible ? apiChapter.verses : bundledVerses;
   const [shared, setShared] = useState(false);
@@ -360,30 +370,37 @@ const ChapterReaderStep = ({
           a host's "Share with everyone" tap below also carries whichever
           one is selected here, so a shared reading snaps every member to
           match it too. */}
-      <View className="mt-3 flex-row items-center justify-center gap-1.5 self-center rounded-full bg-black/20 p-1">
-        {BIBLE_TRANSLATIONS.map((entry) => {
-          const isActive = entry.id === translation;
-          return (
-            <Pressable
-              key={entry.id}
-              onPress={() => {
-                if (entry.id === translation) return;
-                hapticLight();
-                onTranslationChange(entry.id);
-              }}
-              className="rounded-full px-3 py-1.5"
-              style={{ backgroundColor: isActive ? "#D7FF00" : "transparent" }}
-            >
-              <Text
-                className="text-[11px] font-semibold"
-                style={{ color: isActive ? "#143703" : "#95A89C" }}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        className="mt-3"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 12 }}
+      >
+        <View className="flex-row items-center gap-1.5 self-center rounded-full bg-black/20 p-1">
+          {BIBLE_TRANSLATIONS.map((entry) => {
+            const isActive = entry.id === translation;
+            return (
+              <Pressable
+                key={entry.id}
+                onPress={() => {
+                  if (entry.id === translation) return;
+                  hapticLight();
+                  onTranslationChange(entry.id);
+                }}
+                className="rounded-full px-3 py-1.5"
+                style={{ backgroundColor: isActive ? "#D7FF00" : "transparent" }}
               >
-                {entry.shortName}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <Text
+                  className="text-[11px] font-semibold"
+                  style={{ color: isActive ? "#143703" : "#95A89C" }}
+                >
+                  {entry.shortName}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
 
       <View className="mt-3 flex-row items-center justify-between px-5">
         <View className="flex-row items-center gap-2">
@@ -428,11 +445,25 @@ const ChapterReaderStep = ({
           </Text>
         )}
         ListEmptyComponent={
-          <Text className="mt-10 text-center text-[13px] text-[#95A89C]">
-            {usesApiBible && apiChapter.loading
-              ? "Loading chapter…"
-              : "This chapter could not be loaded."}
-          </Text>
+          usesApiBible && (apiChapter.error || apiChapter.loading) ? (
+            <View className="mx-6 mt-10 items-center">
+              <Text className="text-center text-[13px] text-[#95A89C]">
+                {apiChapter.loading ? "Loading chapter…" : apiChapter.error}
+              </Text>
+              {!apiChapter.loading ? (
+                <Pressable
+                  onPress={() => setReloadKey((value) => value + 1)}
+                  className="mt-4 rounded-full bg-white/10 px-4 py-2"
+                >
+                  <Text className="text-[12px] font-semibold text-[#D7FF00]">Try again</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : (
+            <Text className="mt-10 text-center text-[13px] text-[#95A89C]">
+              This chapter could not be loaded.
+            </Text>
+          )
         }
       />
 

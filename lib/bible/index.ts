@@ -111,6 +111,17 @@ export type ApiBibleChapter = {
 // The edge function holds a separate 14-day cache; this one is memory-only.
 const apiChapterCache = new Map<string, ApiBibleChapter>()
 
+/** Turns the proxy's error text into a short, user-facing message. */
+export const formatBibleError = (error: unknown): string => {
+  const raw = error instanceof Error ? error.message : String(error ?? "")
+  if (/not configured/i.test(raw)) return "Bible translations are temporarily unavailable. Please try again later."
+  if (/too many requests/i.test(raw)) return "Too many requests. Please try again in a moment."
+  if (/not available on this plan/i.test(raw)) return "This translation is not available."
+  if (/service (error|unavailable)/i.test(raw)) return "The Bible service is unavailable right now. Please try again."
+  if (/chapter not found/i.test(raw)) return "This chapter is not available in this translation."
+  return raw || "This chapter could not be loaded."
+}
+
 /** Chapter verses for any translation. Bundled ones resolve synchronously;
  * API.Bible ones go through the server-side proxy so the key stays off-device. */
 export const getBibleChapterVersesAsync = async (
@@ -123,7 +134,7 @@ export const getBibleChapterVersesAsync = async (
   }
 
   const book = getApiBibleBookCode(bookId)
-  if (!book || chapter < 1 || chapter > 150) return { verses: [], reference: "", copyright: "" }
+  if (!book || chapter < 1 || chapter > 150) throw new Error("This chapter is not available.")
 
   const key = `${translation}:${bookId}:${chapter}`
   const cached = apiChapterCache.get(key)
@@ -132,7 +143,19 @@ export const getBibleChapterVersesAsync = async (
   const { data, error } = await supabase.functions.invoke("bible-chapter", {
     body: { translation, book, chapter },
   })
-  if (error || !data?.verses) throw new Error("Chapter could not be loaded")
+  if (error) {
+    // FunctionsHttpError carries the raw Response in `context` at runtime,
+    // though the invoke() return type does not expose it. Its `message` alone
+    // only says "Edge Function returned a non-2xx status code".
+    let detail = error.message
+    try {
+      const response = (error as Error & { context?: Response }).context
+      const body = await response?.clone().json()
+      if (body?.error) detail = String(body.error)
+    } catch { /* keep the HTTP-level message */ }
+    throw new Error(detail)
+  }
+  if (!data?.verses) throw new Error("This chapter could not be loaded.")
   const result = data as ApiBibleChapter
   apiChapterCache.set(key, result)
   return result
