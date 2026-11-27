@@ -224,7 +224,7 @@ rotation remains the decided path. See the general "Open Decisions" section in
 
 ## Phase 11 — Library Revamp (Next)
 
-**Status:** In progress — L-1, L-2, L-3 done; L-4 and L-6 implemented (single preview-build QA pending); L-7 next
+**Status:** In progress — L-1, L-2, L-3 done; L-4 and L-6 implemented (single preview-build QA pending, L-6 Step 4 shipped to deploy); L-7 next
 **Depends on:** Phase 10 (done)
 
 ### Problem
@@ -243,7 +243,7 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 | L-3 | Library UI changes — three-way switcher Sermons \| Bible \| Books (default Sermons); Bible chip → shared BibleReader; upload wired — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—` on iOS, seek clamping, tap/drag-to-seek, metadata sync, cache integrity, save-to-device); Steps 1–6b implemented, Step 7 = preview QA — **Implemented (2026-11-26); QA pending** | Implemented (2026-11-26); QA pending |
 | L-5 | Additional features | Planned (later; out of scope for now) |
-| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; unresolvable rows stay honest `null` (79 today) — **Implemented (2026-11-26); QA pending** | Implemented (2026-11-26); QA pending |
+| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h cap; unresolvable rows stay honest `null` (79 today) — **Implemented (2026-11-27); QA pending** | Implemented (2026-11-27); QA pending |
 | L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; retires the Ogg seek/duration workarounds — **Next** | Next (not started) |
 
 ### Library direction
