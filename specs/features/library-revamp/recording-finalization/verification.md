@@ -1,8 +1,9 @@
 # Verification — Recording Finalization (L-6)
 
-**Status:** Implementation complete (2026-11-26) — Steps 1–3 shipped and verified
-against the live database and the live functions. Sign-off pending the single
-preview-build QA pass.
+**Status:** Implementation complete (2026-11-27) — Steps 1–3 shipped and
+verified against the live database and the live functions. Step 4 implemented
+and locally verified; its deploy and live over-cap run are pending. Sign-off
+pending the single preview-build QA pass.
 **Roadmap phase:** Phase 11 — Library Revamp (L-6)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -15,7 +16,7 @@ Run after **every** step; record the result.
 | TypeScript | `npx tsc --noEmit` | ✅ clean (app graph; Deno functions not in scope) |
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
 | Unit tests | `npm test` | ✅ 63/63 pass (6 suites) |
-| Deno syntax | `npx esbuild <fn>/index.ts --loader:.ts=ts` | ✅ both functions parse |
+| Deno syntax | `npx esbuild <fn>/index.ts --loader:.ts=ts` | ✅ three functions parse |
 
 Backend step note: the Deno edge functions are not part of the Jest/TS app
 graph, so their verification is code review, a syntax parse, the checks above,
@@ -28,6 +29,58 @@ and the live runs recorded below.
 | 1 | Finalization writes `duration_seconds` (stop); reconcile heals ended-less rows via live session end time; backfill uses `ended_at` → live end fallback | ✅ tsc ✅ lint ✅ test | `4c6945f` | 2026-11-25 |
 | 2 | Cap guard: no duration above the 3 h egress cap + 10 min slack is written; implausible rows finalize without a duration | ✅ tsc ✅ lint ✅ test ✅ parse | this commit | 2026-11-26 |
 | 3 | File-size guard: a derived duration is written only when the stored object can hold it (≥ 4,000 B/s); missing/unreadable objects are unverifiable; 13 impossible values repaired to `null` | ✅ tsc ✅ lint ✅ test ✅ parse | this commit | 2026-11-26 |
+| 4 | Cap finalize: nanosecond→second conversion in the webhook and reconcile; `ended_at` from the egress end; duration guarded; rotation unchanged; stop covers every active part and never rewrites a finalized one | ✅ tsc ✅ lint ✅ test ✅ parse ✅ logic sim | this commit | 2026-11-27 |
+
+## Step 4 — Cap finalize and rotation (2026-11-27)
+
+**Symptom.** No recording ever produced a second part (0 rows with
+`part_number > 1` across 242 recordings). Over-cap sessions ended single-part and
+the tail of the session was never recorded.
+
+**Evidence.**
+
+| Session | Egress (LiveKit) | Status | Stored file | Unrecorded tail |
+|---|---|---|---|---|
+| MEGA ONE WORD (11-26) | 18:59:05.919 → 21:59:06.358 = 10,800.4 s | `EGRESS_LIMIT_REACHED` | 173,864,568 B, updated 21:59:11 | ~38 m 46 s |
+| FRESH OIL 2 (11-25) | 12:00:36.334 → 15:00:36.674 = 10,800.3 s | `EGRESS_LIMIT_REACHED` | 175,290,615 B, updated 15:00:41 | ~10 m 30 s |
+
+LiveKit delivered `egress_ended` at the cap and the function returned **500**
+three times on each day (11-25 15:00:48.117/.626/.949; 11-26
+21:59:13.108/.421/.878). Every delivery was a 1,640-byte request and an 82-byte
+gzipped response — byte-exact for
+`{"ok":false,"error":"Finalize error","egressId":"<18 chars>"}`.
+
+**Root cause.** `egressInfo.endedAt` is int64 **nanoseconds** in a string. The
+handler read it as milliseconds and multiplied by 1000, producing
+`1,795,730,344,562,622,500`. `duration_seconds` is a Postgres `integer`, so the
+UPDATE was rejected (`22003 integer out of range`) and the handler returned
+before the rotation block. `livekit-reconcile-recordings` had the same unit
+mistake (`Number(endedAt) * 1000` → `Invalid Date` → `RangeError`), so the
+catch-all could not finalize these rows either.
+
+**Fix shipped.**
+
+| Function | Change |
+|---|---|
+| `livekit-egress-ended` | `egressSeconds()` converts LiveKit ns once; `ended_at` comes from the egress end; `duration_seconds` only when `isPlausibleDuration` (3 h + 10 min). Rotation and the live/host guard untouched. |
+| `livekit-reconcile-recordings` | egress map stores seconds, so the existing `* 1000` → `new Date()` path is valid. |
+| `livekit-stop-recording` | stops the union of the caller's `egressId` and every `status='recording'` row for the podcast; the finalize UPDATE is restricted to `status='recording'` so part 1's cap end is never overwritten. |
+
+**Local verification (2026-11-27).**
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | ✅ clean (app graph) |
+| `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
+| `npm test` | ✅ 63/63 pass (6 suites) |
+| esbuild parse (3 functions) | ✅ |
+| ns→s conversion, both incidents | ✅ 10,800 s, plausible, fits int4 |
+| `ended_at` from egress | ✅ `2026-11-26T21:59:06.358Z` / `2026-11-25T15:00:36.674Z` |
+| Garbage timestamps (`null`, `''`, `0`, `'abc'`, `'-5'`) | ✅ null → duration stays null; the UPDATE cannot fail |
+
+**Live verification: pending** — deploy and run one session past 3 h: part 1
+must finalize with no 500, part 2 must be inserted with `part_number = 2`, and
+both must finalize at session end with part 1 keeping the cap as its end.
 
 ## Deployment Record
 
@@ -41,6 +94,9 @@ and `LIVEKIT_SECRET` instead of `LIVEKIT_API_SECRET` (stop would have failed
 outright). Both were replaced with byte-exact uploads from the working tree and
 checksum-verified. The reconcile cron was set `active = false` while the
 fabrication risk was investigated, then re-enabled on the guarded build.
+
+Step 4 (cap finalize + rotation) is implemented but **not yet deployed**; the
+deployment table below describes the deployed builds at the time of Step 2–3.
 
 ## Live Verification (Supabase MCP, 2026-11-26)
 
@@ -110,6 +166,8 @@ Deferred to the single preview build.
 - [ ] Android shows a player-derived total for a still-null recording.
 - [ ] Seeking in a healed recording lands where tapped (no jump to end).
 - [ ] Guest still cannot play a recording or open a recording URL.
+- [ ] Live session over the 3 h cap: part 1 finalizes (no webhook 500), part 2 is
+      created and listed; part 1 keeps the cap length, part 2 plays.
 
 ## Accepted Limitations
 
@@ -130,11 +188,13 @@ Deferred to the single preview build.
 
 ## Final Sign-Off
 
-- [x] All steps complete and logged.
+- [x] Steps 1–4 implemented and logged.
 - [x] Automated checks green.
-- [x] Deployed functions are byte-identical to the reviewed source.
+- [x] Deployed functions are byte-identical to the reviewed source (Steps 2–3;
+      Step 4 deploys pending).
 - [x] Live heal verified (control restored, impossible values rejected, idempotent).
+- [ ] Step 4 deployed and verified on a live over-cap run.
 - [ ] Manual matrix checked (single preview build, pending).
 - [x] `INDEX.md` and `specs/roadmap.md` updated.
 - [x] No breaking changes; guest/member/admin behaviour preserved.
-- [ ] L-6 marked done (pending the preview-build QA pass).
+- [ ] L-6 marked done (pending the preview-build QA pass and the Step 4 deploy).

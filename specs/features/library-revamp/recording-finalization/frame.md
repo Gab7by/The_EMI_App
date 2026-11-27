@@ -1,7 +1,8 @@
 # Frame — Recording Finalization (L-6)
 
 **Status:** Approved (2026-11-25). Steps 1–3 implemented and verified live
-(2026-11-26); sign-off pending the single preview-build QA pass.
+(2026-11-26). Step 4 implemented (2026-11-27); sign-off pending the single
+preview-build QA pass, including a live over-cap run.
 **Roadmap phase:** Phase 11 — Library Revamp (L-6)
 **Feature slug:** `recording-finalization` under `specs/features/library-revamp/`
 
@@ -40,6 +41,13 @@ reconcile function, and there is no end-time resolution policy for finalization.
 The backfill only heals rows that already have an end time; it never supplies
 one for rows finalized "blind".
 
+A second, independent defect blocks the over-cap path: the `egress_ended`
+webhook computed `duration_seconds` from LiveKit's nanosecond `endedAt` as if it
+were milliseconds, producing `1,795,730,344,562,622,500`. That overflows the
+Postgres `integer` column, so the whole finalize UPDATE was rejected, the
+handler returned 500, and the rotation block below it never ran. LiveKit's three
+retries failed identically.
+
 ## Outcome
 
 When L-6 is done:
@@ -59,6 +67,11 @@ When L-6 is done:
 - `supabase/functions/livekit-reconcile-recordings/index.ts`: heal stuck/ended-less
   rows using the live session end time; keep backfill for rows that already have
   an end time.
+- `supabase/functions/livekit-egress-ended/index.ts`: finalize the three-hour cap
+  without failing (correct nanosecond→second conversion, guarded duration), so
+  the existing rotation block can start the next part while the session is live.
+- `livekit-stop-recording`: stop every active part for the podcast, and never
+  rewrite an already-finalized part.
 - Deliberate backfill of existing `podcast_recordings` rows missing durations.
 
 ## Out of Scope
@@ -109,10 +122,18 @@ paths:
 - Reconcile backfill: heals completed rows missing duration, requires
   `started_at` + `ended_at`.
 - MCP: 96 ended-less rows; 94 have live `end_time`; 2 do not.
+- Cap path (2026-11-27): MEGA ONE WORD (11-26) and FRESH OIL 2 (11-25) each ran a
+  ~10,800 s egress that ended `EGRESS_LIMIT_REACHED`, with a stored file whose
+  timestamp matches the cap. LiveKit delivered `egress_ended` three times per
+  incident and every delivery returned 500 `Finalize error` (82-byte gzipped
+  body). No `part_number > 1` row exists.
 
 ## Success Criteria
 
 - Stopped recordings end up with a duration.
 - Ended-less finalized rows end up with a duration via the live session end time.
 - Previously missing durations are healed.
+- A capped egress finalizes without an error and starts the next part while the
+  session is live; part 1 keeps the cap as its end and part 2 finalizes at
+  session end.
 - No fabricated durations; honest nulls remain possible.

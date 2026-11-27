@@ -44,6 +44,28 @@ const terminalStatus = (code: number): 'completed' | 'failed' | null => {
 
 const isLimitReached = (code: number) => code === 6
 
+// The egress file-output cap is three hours, so no recording file can be longer
+// than that. A derived duration outside the cap (+ stop-lag slack) is not a real
+// file length, so it is not written. This also keeps the value inside the
+// Postgres `integer` column: an out-of-range write fails the whole UPDATE and
+// the handler would return before rotation runs.
+const MAX_EGRESS_SECONDS = 3 * 60 * 60
+const DURATION_SLACK_SECONDS = 10 * 60
+const isPlausibleDuration = (seconds: number) =>
+  Number.isFinite(seconds) &&
+  seconds > 0 &&
+  seconds <= MAX_EGRESS_SECONDS + DURATION_SLACK_SECONDS
+
+// LiveKit reports egress timestamps as int64 **nanoseconds**, serialized as a
+// string in the webhook JSON. Converting here, once, keeps the unit out of the
+// call sites (reading them as milliseconds produced values ~1e18).
+const NANOS_PER_SECOND = 1_000_000_000
+const egressSeconds = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null
+  const nanos = Number(value)
+  return Number.isFinite(nanos) && nanos > 0 ? nanos / NANOS_PER_SECOND : null
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -101,16 +123,33 @@ serve(async (req) => {
 
     if (finalizedStatus) {
       const now = new Date().toISOString()
+
+      // LiveKit's own end timestamp is authoritative for the file. The DB
+      // `started_at` is only a fallback when LiveKit omitted its start time.
+      const egressEndedSeconds = egressSeconds(egressInfo.endedAt)
+      const egressStartedSeconds = egressSeconds(egressInfo.startedAt)
+      const recordingStartedSeconds = recording.started_at
+        ? Date.parse(recording.started_at) / 1000
+        : NaN
+      const startedSeconds = egressStartedSeconds ?? recordingStartedSeconds
+
       const updatePayload: Record<string, unknown> = {
         status: finalizedStatus,
-        ended_at: now,
+        ended_at:
+          egressEndedSeconds !== null
+            ? new Date(egressEndedSeconds * 1000).toISOString()
+            : now,
       }
 
-      // Write duration_seconds when LiveKit gave us an end timestamp.
-      const endedAtMs = Number(egressInfo.endedAt ?? 0)
-      const startedAtMs = recording.started_at ? Date.parse(recording.started_at) : NaN
-      if (Number.isFinite(endedAtMs) && endedAtMs > 0 && !Number.isNaN(startedAtMs)) {
-        updatePayload.duration_seconds = Math.max(0, Math.floor((endedAtMs * 1000 - startedAtMs) / 1000))
+      // `duration_seconds` is a Postgres integer: an implausible value must not
+      // be written, or the UPDATE fails and rotation below never runs. Leave it
+      // null (honest unknown) instead.
+      const durationSeconds =
+        egressEndedSeconds !== null && Number.isFinite(startedSeconds)
+          ? Math.floor(egressEndedSeconds - startedSeconds)
+          : NaN
+      if (isPlausibleDuration(durationSeconds)) {
+        updatePayload.duration_seconds = durationSeconds
       }
 
       const { error: updateError } = await supabase

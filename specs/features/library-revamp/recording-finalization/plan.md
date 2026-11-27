@@ -178,6 +178,94 @@ re-derivable from the linked session end time.
 - `supabase/functions/livekit-reconcile-recordings/index.ts`
 - `specs/features/library-revamp/recording-finalization/{frame,plan,verification}.md`
 
+### Step 4 — Make the cap finalize succeed, so rotation can run
+
+**Goal in plain terms:** when a recording hits the three-hour egress cap, the
+webhook must be able to finish the row and then start the next segment. Today it
+fails before it ever reaches rotation.
+
+**Problem it solves:** every over-cap session observed (>3 h) ended single-part
+with **zero** multi-part rows across 242 recordings. The rotation code was
+deployed on 2026-11-22 and is correct; it never executed because the finalize
+step above it returned an error first.
+
+**Evidence (2026-11-27, git + LiveKit Egress API + edge logs + storage):**
+
+- Rotation shipped in `0658698` (2026-11-22 08:56:49) and is present in the
+  deployed `livekit-egress-ended` v2.
+- Two sessions after that date outran their file:
+  - MEGA ONE WORD (11-26): session 18:59:01 → 22:37:52; egress
+    `EG_XNFKdx5nQh6p` ran 18:59:05.919 → 21:59:06.358 = **10,800.4 s**,
+    status `EGRESS_LIMIT_REACHED` ("Session limit reached"); stored file
+    173,864,568 B updated 21:59:11 → ~38 m 46 s unrecorded.
+  - FRESH OIL 2 (11-25): session 12:00:30 → 15:11:06; egress
+    `EG_Ds6XtrT28Uyi` ran 12:00:36.334 → 15:00:36.674 = **10,800.3 s**,
+    same terminal status; file 175,290,615 B updated 15:00:41 → ~10 m 30 s
+    unrecorded.
+- LiveKit delivered `egress_ended` at the cap and the function returned **500**
+  three times on each day (11-25 15:00:48.117/.626/.949, 11-26
+  21:59:13.108/.421/.878), always a 1,640-byte request and an 82-byte gzipped
+  response. 82 bytes is a byte-exact match for
+  `{"ok":false,"error":"Finalize error","egressId":"<18 chars>"}` — the branch
+  that runs when the `podcast_recordings` UPDATE returns an error.
+- **Root cause:** LiveKit sends `egressInfo.endedAt` as int64 **nanoseconds in a
+  string** (`"1795730346358342000"`). The handler read it as milliseconds and
+  multiplied by 1000, producing `1,795,730,344,562,622,500` for
+  `duration_seconds`, which is a Postgres `integer` (max 2,147,483,647).
+  Postgres rejects the whole UPDATE with `22003 integer out of range`; the
+  handler returns 500 before the rotation block. LiveKit retries 3× and gives
+  up, so no part 2 is created and the session keeps running unrecorded.
+- Normal sessions never show this because the host's stop finalizes the row
+  first; the later `egress_ended` then returns `200 {action:'ignored'}` (the
+  79-byte responses throughout the logs).
+- `livekit-reconcile-recordings` has the same unit mistake: it stores
+  `Number(endedAt)` (nanoseconds) and multiplies by 1000, so
+  `new Date(1.79e21).toISOString()` throws `RangeError`. The catch-all therefore
+  could not finalize these rows either.
+
+**Work**
+
+- `livekit-egress-ended`:
+  - Convert LiveKit timestamps once (`egressSeconds`: ns → seconds) so no
+    caller can reintroduce the unit bug.
+  - Set `ended_at` from the egress end when LiveKit supplies it (fall back to
+    `now`), matching reconcile's "LiveKit's own end timestamp is authoritative".
+  - Write `duration_seconds` only when `isPlausibleDuration` (same
+    `3 h + 10 min` guard as the other two functions). An unguarded value can no
+    longer make the finalize fail.
+  - Rotation block and the live/host guard are unchanged.
+- `livekit-reconcile-recordings`: store egress `endedAt` in seconds in the
+  egress map (currently nanoseconds), so the existing `* 1000` → `new Date()`
+  path is valid and the catch-all can finalize.
+- `livekit-stop-recording`: when `podcastId` is present, stop the union of the
+  caller's `egressId` and every `status='recording'` row for that podcast. A
+  client that still holds the part-1 id after rotation must not leave part 2
+  recording. The finalize UPDATE is also restricted to `status='recording'` so a
+  stop can never overwrite part 1's true end (the cap) with the session end.
+  Authorization is unchanged (every target is the same podcast, and the host
+  check still runs).
+- No schema, RLS, storage, egress-cap, or rotation-semantics change.
+
+**Non-goals:** this step does not change *when* rotation starts, and does not
+start an egress without a live session and a host.
+
+**Risk:** low. Duration is derived and guarded; the worst case is an honest
+`null`. The stop change only widens the stop set to active rows of the same
+podcast.
+
+**Rollback:** revert the step commit. No data migration; nothing destructive.
+
+**Verification:** source review, `npm run typecheck`, `npm run lint`, `npm test`,
+then live cap QA: a >3 h session must finalize part 1 (no 500), insert part 2,
+and finalize part 2 at session end.
+
+**Allowlist:**
+
+- `supabase/functions/livekit-egress-ended/index.ts`
+- `supabase/functions/livekit-reconcile-recordings/index.ts`
+- `supabase/functions/livekit-stop-recording/index.ts`
+- `specs/features/library-revamp/recording-finalization/{frame,plan,verification}.md`
+
 ## File Allowlist (whole feature)
 
 - `supabase/functions/livekit-stop-recording/index.ts`
@@ -192,6 +280,8 @@ re-derivable from the linked session end time.
 - Stop finalization writes duration.
 - Blind finalize heals via live session end time.
 - Backfill heals existing missing durations.
+- A capped egress finalizes without an error and starts the next part while the
+  session is live; part 1 and part 2 both finalize at session end.
 - No fabricated durations: no value outside the three-hour egress cap (plus the
   stop-lag slack) is ever written; unresolvable or implausible rows stay `null`.
 - No breaking changes introduced.

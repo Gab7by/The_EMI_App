@@ -91,13 +91,18 @@ serve(async (req) => {
       return json({ error: 'podcastId or egressId is required' }, 400)
     }
 
-    // Resolve the egress(es) to stop.
-    let recordingEgressIds: string[] = []
+    // Resolve the egress(es) to stop. `podcastId` is additive, not exclusive:
+    // after the cap rotation starts a new part the client can still hold the
+    // previous part's egress id, and stopping only that id would leave the
+    // active part recording.
+    const recordingEgressIds: string[] = []
 
     if (typeof egressId === 'string' && egressId.length > 0) {
       recordingEgressIds.push(egressId)
-    } else if (podcastId) {
-      // Session end: stop every active recording for the podcast.
+    }
+
+    if (podcastId) {
+      // Session end (or a stop while rotated): stop every active part.
       const { data: activeRecordings, error: activeRecordingError } = await supabaseAdmin
         .from('podcast_recordings')
         .select('egress_id')
@@ -109,9 +114,11 @@ serve(async (req) => {
         return json({ error: 'Could not check active recording', details: activeRecordingError.message }, 500)
       }
 
-      recordingEgressIds = (activeRecordings ?? [])
-        .map((row) => row.egress_id)
-        .filter((id): id is string => Boolean(id))
+      for (const row of activeRecordings ?? []) {
+        if (row.egress_id && !recordingEgressIds.includes(row.egress_id)) {
+          recordingEgressIds.push(row.egress_id)
+        }
+      }
     }
 
     if (recordingEgressIds.length === 0) {
@@ -210,10 +217,14 @@ serve(async (req) => {
         }
       }
 
+      // Only an active row is finalized. A stop must never rewrite an already
+      // finalized part: after the cap rotation, part 1 is complete and its true
+      // end is the cap, not the session end.
       const { error: updateError } = await supabaseAdmin
         .from('podcast_recordings')
         .update(update)
         .eq('egress_id', egressId)
+        .eq('status', 'recording')
 
       if (updateError) {
         const message = updateError.message.toLowerCase()
@@ -228,6 +239,7 @@ serve(async (req) => {
             .from('podcast_recordings')
             .update({ status: 'completed' })
             .eq('egress_id', egressId)
+            .eq('status', 'recording')
           errorMessage = fallbackError?.message ?? updateError.message
         }
         stopErrors.push({ egressId, error: errorMessage })

@@ -20,6 +20,9 @@ const TERMINAL_EGRESS_STATUSES = new Set([2, 3, 4, 5, 6])
 // everything else stays null (honest unknown).
 const MAX_EGRESS_SECONDS = 3 * 60 * 60
 const DURATION_SLACK_SECONDS = 10 * 60
+
+// LiveKit's EgressInfo timestamps are int64 nanoseconds.
+const NANOS_PER_SECOND = 1_000_000_000
 const isPlausibleDuration = (seconds: number) =>
   Number.isFinite(seconds) &&
   seconds > 0 &&
@@ -79,11 +82,20 @@ serve(async (req) => {
     const egressInfoByEgressId = new Map<string, { status: number; endedAt: number | null }>()
     for (const egress of egresses) {
       if (!egress.egressId) continue
+      // EgressInfo timestamps are nanoseconds. The finalization below converts
+      // seconds to milliseconds, so store seconds here — storing the raw
+      // nanosecond value produced an Invalid Date and threw on toISOString().
       const endedAt = egress.endedAt
-      const endedAtSec = endedAt === undefined || endedAt === null ? null : Number(endedAt)
+      const endedAtSeconds =
+        endedAt === undefined || endedAt === null
+          ? null
+          : Number(endedAt) / NANOS_PER_SECOND
       egressInfoByEgressId.set(egress.egressId, {
         status: egress.status,
-        endedAt: endedAtSec !== null && Number.isFinite(endedAtSec) && endedAtSec > 0 ? endedAtSec : null,
+        endedAt:
+          endedAtSeconds !== null && Number.isFinite(endedAtSeconds) && endedAtSeconds > 0
+            ? endedAtSeconds
+            : null,
       })
     }
 
