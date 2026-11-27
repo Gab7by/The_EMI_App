@@ -29,6 +29,7 @@ planned after it.
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
 | 11 | Library revamp | Planned (next) | — |
 | 12 | Data, storage, and close-out cleanup | Planned (later) | — |
+| 13 | Library UI/UX and Bible Versioning | Planned (next) | — |
 | — | Additional features | Planned (later) | — |
 
 ## Delivered Phases
@@ -224,7 +225,9 @@ rotation remains the decided path. See the general "Open Decisions" section in
 
 ## Phase 11 — Library Revamp (Next)
 
-**Status:** In progress — L-1, L-2, L-3 done; L-4 and L-6 implemented (single preview-build QA pending, L-6 Step 4 shipped to deploy); L-7 next
+**Status:** In progress — L-1, L-2, L-3 done; L-4 implemented (preview QA
+pending); L-6 implemented (Step 4 shipped; deploy + live-cap QA pending); L-7
+implemented steps 1–3 (deployed; preview QA pending).
 **Depends on:** Phase 10 (done)
 
 ### Problem
@@ -244,7 +247,7 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 | L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—` on iOS, seek clamping, tap/drag-to-seek, metadata sync, cache integrity, save-to-device); Steps 1–6b implemented, Step 7 = preview QA — **Implemented (2026-11-26); QA pending** | Implemented (2026-11-26); QA pending |
 | L-5 | Additional features | Planned (later; out of scope for now) |
 | L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h cap; unresolvable rows stay honest `null` (79 today) — **Implemented (2026-11-27); QA pending** | Implemented (2026-11-27); QA pending |
-| L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; retires the Ogg seek/duration workarounds — **Next** | Next (not started) |
+| L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; steps 1–3 shipped and deployed, Step 4 confirmed — **Implemented (2026-11-27); QA pending** | Implemented (2026-11-27); QA pending |
 
 ### Library direction
 
@@ -275,6 +278,42 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 - Stale `get-recording-url` function code and `config.toml` entry.
 - Phase 8 close-out items: live `live_podcasts` policy on `is_unlisted`, final
   policy verification, migration-history reconciliation.
+
+---
+
+## Phase 13 — Library UI/UX Improvements And Bible Versioning (Next)
+
+**Status:** Planned (next) — framed for the phase that follows Phase 11's preview
+build; step-gated, no code starts before the frame and plan are approved.
+**Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
+
+### Problem
+
+Phase 11 delivered playback reliability, finalization, and the AAC media-format
+fix, but the surrounding app UI/UX has not yet been swept for improvement, and the
+Library's Bible surface has no versioning of its own.
+
+### Scope — mini features
+
+Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
+
+| Mini feature | Scope | Status |
+|---|---|---|
+| L-13.1 | App-wide UI/UX improvement sweep — go through the whole app UI/UX and look for improvements | Planned (next) |
+| L-13.2 | Bible versioning — L1/L2 patterns extended so new Bible versions are added and usable in both the Library and the live podcast | Planned (next) |
+
+### Library direction
+
+- UI/UX improvements flow through the Library, podcast, and shared components
+  without regressing guest/member/admin behaviour.
+- New Bible versions are content additions shared by the Library and live podcast
+  reader paths.
+
+### Exit criteria
+
+- UI/UX sweep findings implemented behind the existing design language.
+- At least one new Bible version usable in the Library and in the live podcast.
+- Phase marked done via its triad and verification record.
 
 ---
 
