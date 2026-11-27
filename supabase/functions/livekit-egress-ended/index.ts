@@ -4,7 +4,7 @@
 // podcast_recordings row and starts the next segment (MF-2 rotation).
 import { serve } from 'https://deno.land/std/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { EgressClient, EncodedFileOutput, EncodedFileType, WebhookReceiver } from 'https://esm.sh/livekit-server-sdk@2'
+import { AudioCodec, EgressClient, EncodedFileOutput, EncodedFileType, EncodingOptions, WebhookReceiver } from 'https://esm.sh/livekit-server-sdk@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -144,7 +144,7 @@ serve(async (req) => {
             .limit(1)
 
           const nextPartNumber = (parts?.[0]?.part_number ?? 0) + 1
-          const filePath = `${live.id}/${Date.now()}.ogg`
+          const filePath = `${live.id}/${Date.now()}.m4a`
           const roomName = String(egressInfo.roomName ?? live.livekit_room_name ?? '')
 
           const egressClient = new EgressClient(
@@ -157,7 +157,7 @@ serve(async (req) => {
             roomName,
             {
               file: new EncodedFileOutput({
-                fileType: EncodedFileType.OGG,
+                fileType: EncodedFileType.MP4,
                 filepath: filePath,
                 output: {
                   case: 's3',
@@ -172,7 +172,13 @@ serve(async (req) => {
                 },
               }),
             },
-            { audioOnly: true }
+            {
+                audioOnly: true,
+                encodingOptions: new EncodingOptions({
+                    audioCodec: AudioCodec.AAC,
+                    audioBitrate: 128,
+                }),
+            }
           )
 
           const { error: insertError } = await supabase

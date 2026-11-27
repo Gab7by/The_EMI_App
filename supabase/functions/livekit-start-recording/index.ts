@@ -2,9 +2,11 @@
 import { serve } from 'https://deno.land/std/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import {
+    AudioCodec,
     EgressClient,
     EncodedFileOutput,
-    EncodedFileType
+    EncodedFileType,
+    EncodingOptions
 } from 'https://esm.sh/livekit-server-sdk@2'
 
 serve(async (req) => {
@@ -76,8 +78,10 @@ serve(async (req) => {
             Deno.env.get('LIVEKIT_API_SECRET')!
         )
 
-        // Unique filename per recording
-        const filePath = `${podcastId}/${Date.now()}.ogg`
+        // Unique filename per recording — AAC audio in an MP4 container (≈ .m4a)
+        // so iOS AVFoundation reports an exact duration and the player can be
+        // authoritative; MP4 is a container and valid for audio-only AAC.
+        const filePath = `${podcastId}/${Date.now()}.m4a`
 
         // Room composite egress — records ALL audio from everyone in the room
         // audio_only: true — no video processing, lighter and faster
@@ -85,9 +89,9 @@ serve(async (req) => {
             roomName,
             {
                 file: new EncodedFileOutput({
-                    fileType: EncodedFileType.OGG,
-                    // OGG is the correct audio-only container
-                    // lighter than MP4, no video overhead
+                    fileType: EncodedFileType.MP4,
+                    // MP4 is the container LiveKit writes for AAC audio (≈ .m4a audio-only);
+                    // no video overhead because audioOnly: true
                     filepath: filePath,
                     output: {
                         case: 's3',
@@ -104,6 +108,10 @@ serve(async (req) => {
             },
             {
                 audioOnly: true,
+                encodingOptions: new EncodingOptions({
+                    audioCodec: AudioCodec.AAC,
+                    audioBitrate: 128,
+                }),
                 // audioOnly: true tells LiveKit not to spin up Chrome for video rendering
                 // much more efficient for podcast-style audio sessions
             }
