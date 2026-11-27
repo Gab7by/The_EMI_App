@@ -68,6 +68,29 @@ When L-12.1 is done:
 - App (2026-11-27): `lib/bible/index.ts` — WEB + KJV bundled; comments note
   NIV/NKJV/RSV copyright blocks bundling.
 
+## Research update — 2026-11-27: BBE source options beyond Free Use Bible API
+
+User asked for lighter-weight BBE-only download options. Verified working sources:
+
+1. **bible-api.com** (Tim Morgan) — JSON Bible API; BBE included, license:
+   Public Domain. Full BBE JSON: `https://bible-api.com/data/bbe`;
+   chapter-level: `https://bible-api.com/data/bbe/GEN/1`
+   (verses: `[{book_id, book, chapter, verse, text}]`).
+   Source data: github.com/seven1m/open-bibles (incl. `eng-bbe.usfx.xml`) and
+   github.com/seven1m/bible_api. T&Cs: do not use API for full-bible bulk
+   download; fetch from source repo instead.
+
+2. **Origins API** (Sociable Studio) — 12 public-domain translations including
+   BBE; no API key, no rate limits, edge-cached, CORS open.
+   Book index: `https://bible-bbe.originsapi.com/index.json` (verified; 66 books).
+   Verse: `https://bible-bbe.originsapi.com/GEN.1.1.json`;
+   Chapter: `https://bible-bbe.originsapi.com/GEN.1.json`.
+
+3. **GitHub — seven1m/open-bibles** — public-domain / libre Bible translations in
+   standard XML formats; `eng-bbe.usfx.xml` (Bible in Basic English, USFX,
+   Public Domain) is a single-translation file:
+   `https://raw.githubusercontent.com/seven1m/open-bibles/master/eng-bbe.usfx.xml`.
+
 ## Success Criteria
 
 - BBE + NKJV/AMP/MSG usable in Library and live podcast per scope.
