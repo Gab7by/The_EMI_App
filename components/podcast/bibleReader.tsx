@@ -3,6 +3,8 @@ import {
   BIBLE_TRANSLATIONS,
   getBibleBook,
   getBibleChapterVerses,
+  getBibleChapterVersesAsync,
+  isApiBibleTranslation,
   searchBibleBooks,
   type BibleBook,
   type BibleTranslationId,
@@ -10,7 +12,7 @@ import {
 import { FlashList } from "@shopify/flash-list";
 import { ChevronLeft, ChevronRight, Minus, Plus, Search, Share2, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Linking, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const MIN_FONT_SIZE = 14;
@@ -289,10 +291,44 @@ const ChapterReaderStep = ({
   onNextChapter?: () => void;
   onClose: () => void;
 }) => {
-  const verses = useMemo(
-    () => getBibleChapterVerses(book.id, chapter, translation),
-    [book.id, chapter, translation]
+  const usesApiBible = isApiBibleTranslation(translation);
+  const bundledVerses = useMemo(
+    () => (usesApiBible ? [] : getBibleChapterVerses(book.id, chapter, translation)),
+    [book.id, chapter, translation, usesApiBible]
   );
+  const [apiChapter, setApiChapter] = useState<{
+    loading: boolean;
+    verses: string[];
+    copyright: string;
+    reference: string;
+  }>({ loading: false, verses: [], copyright: "", reference: "" });
+
+  useEffect(() => {
+    if (!usesApiBible) return;
+    let cancelled = false;
+    setApiChapter({ loading: true, verses: [], copyright: "", reference: "" });
+    getBibleChapterVersesAsync(book.id, chapter, translation)
+      .then((result) => {
+        if (!cancelled) {
+          setApiChapter({
+            loading: false,
+            verses: result.verses,
+            copyright: result.copyright,
+            reference: result.reference,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setApiChapter({ loading: false, verses: [], copyright: "", reference: "" });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [book.id, chapter, translation, usesApiBible]);
+
+  const verses = usesApiBible ? apiChapter.verses : bundledVerses;
   const [shared, setShared] = useState(false);
 
   const handleShare = useCallback(() => {
@@ -393,10 +429,28 @@ const ChapterReaderStep = ({
         )}
         ListEmptyComponent={
           <Text className="mt-10 text-center text-[13px] text-[#95A89C]">
-            This chapter could not be loaded.
+            {usesApiBible && apiChapter.loading
+              ? "Loading chapter…"
+              : "This chapter could not be loaded."}
           </Text>
         }
       />
+
+      {usesApiBible ? (
+        <View className="px-5 pb-1">
+          {apiChapter.copyright ? (
+            <Text className="text-[10px] leading-4 text-[#95A89C]">
+              {apiChapter.copyright}
+            </Text>
+          ) : null}
+          <Text
+            className="text-[10px] leading-4 text-[#95A89C] underline"
+            onPress={() => void Linking.openURL("https://api.bible")}
+          >
+            Scripture provided by API.Bible (api.bible)
+          </Text>
+        </View>
+      ) : null}
 
       <View className="flex-row items-center justify-between border-t border-white/10 px-5 py-3">
         <Pressable

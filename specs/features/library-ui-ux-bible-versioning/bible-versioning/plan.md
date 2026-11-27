@@ -28,6 +28,9 @@ See [`verification.md`](./verification.md).
 
 ### Step 2 — API.Bible for `nkjv`, `amp`, `msg`
 
+**Status:** Done (2026-11-27) — code written, checks green, function deployed;
+awaiting the Supabase secret `API_BIBLE_KEY` and preview-build QA.
+
 **Goal:** NKJV/AMP/MSG chapter content via API.Bible.
 
 **Work:** add an API-backed chapter resolver (REST or SDK) keyed by API.Bible

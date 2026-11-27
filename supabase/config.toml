@@ -119,3 +119,10 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/get-recording-url/deno.json"
 entrypoint = "./functions/get-recording-url/index.ts"
+
+# Public Bible proxy: guests can read Scripture in the Library, so no JWT is
+# required. The API.Bible key stays in a Supabase secret (API_BIBLE_KEY).
+[functions.bible-chapter]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/bible-chapter/index.ts"

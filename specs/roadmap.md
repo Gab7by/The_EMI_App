@@ -28,7 +28,7 @@ planned after it.
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
 | 11 | Library revamp | In progress (preview QA pending) | — |
-| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 Step 1 done; Steps 2–3 + L-12.2 pending | — |
+| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 Steps 1–2 done; Step 3 + L-12.2 pending | — |
 | 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
 
@@ -283,8 +283,9 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 ## Phase 12 — Library UI/UX Improvements And Bible Versioning (Next)
 
-**Status:** In progress — L-12.1 Step 1 (bundle BBE) implemented 2026-11-27;
-Steps 2–3 and L-12.2 pending. Phase 11 preview QA remains an open gate.
+**Status:** In progress — L-12.1 Steps 1–2 implemented (BBE bundled;
+NKJV/AMP/MSG via deployed API.Bible proxy); secret + Step 3 + preview QA
+pending. Phase 11 preview QA remains an open gate.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -299,7 +300,7 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| L-12.1 | Bible versioning — BBE bundled (Step 1 done); NKJV/AMP/MSG via API.Bible (Steps 2–3 pending) | Step 1 done; Steps 2–3 pending |
+| L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy | Steps 1–2 done; Step 3 + preview QA pending |
 | L-12.2 | App-wide UI/UX improvement sweep — go through the whole app UI/UX and look for improvements | Planned (next) |
 
 ### Library direction

@@ -34,19 +34,46 @@ default translation.
 - Live podcast reader: choose BBE; confirm the translation choice flows over
   the existing LiveKit signal path and renders there too.
 
-## Steps 2–3 — pending
+## Step 2 — API.Bible proxy + client wiring (implemented 2026-11-27)
 
-**Licensing decision pending (2026-11-27):** Starter appears defensible because
-API.Bible's "Licensing & Access" page excludes "non-intrusive tithe/donation
-links" from commercial use and lists "a free church website" as non-commercial;
-this app's Giving tab and in-room "Give" sheet are opt-in donation links with no
-content gating. However, the FAQ's broader "anything that generates revenue is
-commercial" wording and campaign-specific giving tiles create ambiguity. Await
-user decision: proceed on Starter, request written confirmation from
-support@api.bible, or upgrade to Pro before release (and indicate commercial use
-at signup). Full evidence in [`frame.md`](./frame.md).
+**Licensing decision:** user chose to proceed on **Starter** (2026-11-27).
+Evidence and the giving-carve-out analysis are in [`frame.md`](./frame.md).
 
-- Step 2: API.Bible for `nkjv`, `amp`, `msg` (Starter key is in `.env`; do not
-  read or print its value).
-- Step 3: API.Bible caching (<500 consecutive verses, clear ≤14 days), visible
-  `https://api.bible` attribution in-app (Starter requirement).
+**Guest-parity decision:** verified that guests can reach the Library
+(`app/_layout.tsx` guards `(tabs)` with `authStatus === 'guest'`) and that
+`app/(tabs)/library.tsx` renders `BibleReader` without a guest gate — so
+WEB/KJV/BBE are guest-readable with no backend. Per user direction, the API
+proxy uses the same access level: **public, `verify_jwt = false`**.
+
+**Deployed:** `supabase/functions/bible-chapter` — version 1, ACTIVE,
+`verify_jwt: false`. Source matches the repo file (verified via
+`get_edge_function`: key read, 14-day cache, verse collector present).
+- Reads `API_BIBLE_KEY` from `Deno.env` (Supabase secret); never in client.
+- Resolves the Bible id from `/v1/bibles?language=eng` by abbreviation (cached
+  14 days) instead of hard-coding edition-specific ids.
+- Fetches `/v1/bibles/{id}/chapters/{BOOK}.{chapter}?content-type=json...`,
+  groups `attrs.verseId` text nodes into verse-indexed strings, returns
+  `verses`, `reference`, and `copyright`.
+- Response cache 14 days; in-memory per-IP limit 30 requests/minute; strict
+  translation/book/chapter validation. No key or full response logged.
+
+**Client:** `lib/bible/index.ts` registers `nkjv`/`amp`/`msg`, maps app book ids
+to API.Bible codes, and adds `getBibleChapterVersesAsync` (in-session cache).
+`components/podcast/bibleReader.tsx` uses it for API translations (loading /
+error states) and shows the per-version copyright plus a visible, tappable
+`https://api.bible` attribution — used by both Library and live-podcast readers.
+
+**Automated checks:** `npm run typecheck` pass; `npm test` pass (63 tests);
+`npm run lint` pass (0 errors; 32 pre-existing warnings). Deno is not installed
+locally, so the edge function could not be type-checked locally; the Supabase
+bundler parsed and deployed it successfully.
+
+**Outstanding before QA:**
+1. Set the Supabase secret: add `API_BIBLE_KEY` (value from local `.env`) in
+   Supabase Dashboard → Edge Functions → Secrets, or run
+   `supabase secrets set API_BIBLE_KEY=<value>`. Until then the function returns
+   503. I did not read or print the key.
+2. Preview build QA: confirm NKJV/AMP/MSG render in the Library and live
+   podcast, guest access works, attribution/copyright are visible.
+
+## Steps 3 — caching budget notes / final verification — pending
