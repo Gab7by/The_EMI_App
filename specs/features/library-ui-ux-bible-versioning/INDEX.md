@@ -9,7 +9,7 @@
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy — Steps 1–2 done; Step 3 + secret + preview QA pending — [`bible-versioning/`](./bible-versioning/) | Steps 1–2 implemented; Step 3 pending |
+| L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via deployed API.Bible proxy; caching + attribution in place — [`bible-versioning/`](./bible-versioning/) | Steps 1–3 implemented; preview QA pending |
 | L-12.2 | UI/UX improvement sweep — go through the whole app UI/UX and look for improvements | Planned (next) |
 
 ## Notes

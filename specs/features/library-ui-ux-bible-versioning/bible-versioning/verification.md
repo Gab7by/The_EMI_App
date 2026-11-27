@@ -76,4 +76,32 @@ bundler parsed and deployed it successfully.
 2. Preview build QA: confirm NKJV/AMP/MSG render in the Library and live
    podcast, guest access works, attribution/copyright are visible.
 
-## Steps 3 — caching budget notes / final verification — pending
+## Step 3 — caching, call budget, final verification (implemented 2026-11-27)
+
+**Caching:** edge function caches chapter payloads for 14 days (`CACHE_MS`;
+API.Bible asks ≤14 days and <500 consecutive verses per cache — one chapter is
+under that). The `/bibles` id-resolution list is cached 14 days per instance
+(1 call/14 days rather than hard-coded edition IDs). Client keeps a session
+cache in `lib/bible/index.ts`, so re-opening a chapter costs no extra call.
+Per-IP guard: 30 requests/minute.
+
+**Budget:** Starter = 5,000 calls/month. Typical usage is ~1 API call per
+*new* chapter opened per translation; repeated opens are served from cache.
+Unused calls do not roll over. If usage grows, Pro ($29/mo, 150,000 calls,
+commercial, overage protection) is the upgrade path.
+
+**Live smoke tests (2026-11-27, with the Supabase secret set):**
+- NKJV Genesis 1 → 200, 31 verses, first "In the beginning God created the
+  heavens and the earth.", copyright returned.
+- AMP John 3 → 200, 36 verses, copyright returned.
+- MSG John 3 → 200, 36 verses, 0 empty (after range-id fix).
+- MSG Obadiah 1 → 200, 21 verses, 0 empty.
+- Function deployed through v7 (final): verse parser handles MSG full-range
+  ids (`JHN.3.1-JHN.3.2`) and lettered splits (`29a/29b`); temporary debug
+  path removed. Deployed source matches `supabase/functions/bible-chapter/index.ts`.
+
+**Remaining:** preview-build manual QA — BBE/NKJV/AMP/MSG in Library and live
+podcast, guest access, attribution/copyright visibility. Phase 11 preview QA
+also still open.
+
+**Licensing:** user chose **Starter** on 2026-11-27; evidence in `frame.md`.

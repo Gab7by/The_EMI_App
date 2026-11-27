@@ -41,6 +41,10 @@ podcast.
 
 ### Step 3 — Caching + call budget
 
+**Status:** Done (2026-11-27). Edge 14-day chapter cache, 14-day Bible-list
+resolution cache, in-session client cache, 30 req/min per-IP guard, and budget
+notes recorded in [`verification.md`](./verification.md).
+
 **Goal:** respect API.Bible caching (<500 consecutive verses; clear ≤14 days) and
 stay within the Starter budget (5,000 calls/month).
 

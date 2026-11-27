@@ -56,16 +56,29 @@ const bibleId = async (abbr, apiKey) => {
 
 // JSON content nests text nodes carrying attrs.verseId (e.g. 'GEN.1.1');
 // section titles carry none. Grouping by number keeps verse 1 at index 0.
-const collect = (nodes, into) => {
+const collect = (nodes, into, state) => {
   if (!Array.isArray(nodes)) return
   for (const n of nodes) {
     if (!n || typeof n !== 'object') continue
     const node = n
-    if (node.type === 'text' && node.attrs?.verseId) {
-      const num = Number(String(node.attrs.verseId).split('.').pop())
-      if (Number.isInteger(num) && num > 0) into[num] = (into[num] ?? '') + String(node.text ?? '')
+    if (node.type === 'text') {
+      const text = String(node.text ?? '').trim()
+      let num = state.current
+      const verseId = node.attrs?.verseId
+      if (verseId) {
+        // MSG uses full-range ids like JHN.3.1-JHN.3.2 and lettered splits (29a).
+        const range = String(verseId).replace(/[A-Z0-9]+\.\d+\./g, '')
+        const match = range.match(/(\d+)[a-z]?(?:-(\d+)[a-z]?)?/)
+        if (match) {
+          num = Number(match[1])
+          state.current = Number(match[2] ?? match[1])
+          for (let i = num; i <= state.current; i++) into[i] = (into[i] ? into[i] + ' ' : '') + text
+          continue
+        }
+      }
+      if (num > 0) into[num] = (into[num] ? into[num] + ' ' : '') + text
     }
-    if (node.items) collect(node.items, into)
+    if (node.items) collect(node.items, into, state)
   }
 }
 
@@ -106,7 +119,7 @@ serve(async (req) => {
     if (!data) return fail('Chapter not found', 404)
 
     const byNumber = {}
-    collect(data.content, byNumber)
+    collect(data.content, byNumber, { current: 0 })
     const numbers = Object.keys(byNumber).map(Number)
     if (!numbers.length) return fail('Chapter has no readable verses', 502)
     const verses = []
