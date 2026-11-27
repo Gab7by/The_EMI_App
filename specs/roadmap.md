@@ -28,8 +28,8 @@ planned after it.
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
 | 11 | Library revamp | Planned (next) | — |
-| 12 | Data, storage, and close-out cleanup | Planned (later) | — |
-| 13 | Library UI/UX and Bible Versioning | Planned (next) | — |
+| 12 | Library UI/UX and Bible Versioning | Planned (next) | — |
+| 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
 
 ## Delivered Phases
@@ -259,7 +259,7 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 
 ---
 
-## Phase 12 — Data, Storage, And Close-Out Cleanup (Later)
+## Phase 13 — Data, Storage, And Close-Out Cleanup (Later)
 
 **Status:** Planned (later)
 **Absorbs:** the Phase 8 close-out, which is not small enough to justify its own
@@ -281,7 +281,7 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 ---
 
-## Phase 13 — Library UI/UX Improvements And Bible Versioning (Next)
+## Phase 12 — Library UI/UX Improvements And Bible Versioning (Next)
 
 **Status:** Planned (next) — framed for the phase that follows Phase 11's preview
 build; step-gated, no code starts before the frame and plan are approved.

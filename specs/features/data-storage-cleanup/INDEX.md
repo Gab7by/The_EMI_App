@@ -1,7 +1,7 @@
-# Phase 12 Index — Data, Storage, And Close-Out Cleanup
+# Phase 13 Index — Data, Storage, And Close-Out Cleanup
 
 - **Phase status:** Planned (later)
-- **Phase:** Phase 12 — Data, Storage, And Close-Out Cleanup (`specs/roadmap.md`)
+- **Phase:** Phase 13 — Data, Storage, And Close-Out Cleanup (`specs/roadmap.md`)
 - **Index updated:** 2026-11-22
 
 ## Cleanup mini features
