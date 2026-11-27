@@ -40,6 +40,11 @@ stay within the Starter budget (5,000 calls/month).
 **Work:** in-memory cache (existing per-translation cache pattern) + call-budget
 notes.
 
+**Constraints:** API.Bible caching — <500 consecutive verses per cache; clear
+cache ≤14 days. **Attribution:** Starter-plan users must include a visible
+citation and hyperlink to `https://api.bible` within the app's interface;
+Pro-plan users are encouraged, but not required, to provide it.
+
 **Rollback:** revert.
 
 ## Definition Of Done

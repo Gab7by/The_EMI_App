@@ -53,12 +53,18 @@ When L-12.1 is done:
 - No new native dependencies; API access via standard fetch.
 - API.Bible caching: <500 consecutive verses per cache; clear cache ≤14 days;
   ESV API: cache ≤500 verses + refresh periodically.
+- **Attribution (licensing, 2026-11-27):** Starter-plan users must include a
+  visible citation and hyperlink to `https://api.bible` within the app's
+  interface. Pro-plan users are encouraged, but not required, to provide this
+  attribution.
 - Starter is non-commercial; Pro ($29/mo, 150,000 calls, commercial) later.
 
 ## Evidence
 
 - API.Bible (2026-11-27): Starter $0/5,000 calls/3 licensed Bibles; Pro $29/150,000.
 - Licensing (2026-11-27): BBE public domain; ESV/ISV/NKJV/AMP/MSG copyrighted.
+- Attribution (2026-11-27): Starter requires visible citation + hyperlink to
+  `https://api.bible`; Pro encouraged-not-required.
 - App (2026-11-27): `lib/bible/index.ts` — WEB + KJV bundled; comments note
   NIV/NKJV/RSV copyright blocks bundling.
 
