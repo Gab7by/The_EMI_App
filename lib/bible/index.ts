@@ -2,22 +2,23 @@ import { BIBLE_BOOKS, getBibleBook, type BibleBook } from "./books"
 
 export * from "./books"
 
-// Both bundled, self-hosted, public-domain translations - safe to ship
-// offline with no ongoing licensing cost. NIV, NKJV and RSV (asked about
-// alongside KJV) are all still under active copyright held by their
-// respective publishers (Biblica/Zondervan, Thomas Nelson, and the
-// National Council of Churches) - none are public domain, so none can be
-// bundled this same way; adding one of those would mean either a paid
-// license to redistribute the full text, or a live, rate-limited API call
-// per chapter instead of a bundled require() below - a real product/cost
-// decision, not a code change.
-export type BibleTranslationId = "web" | "kjv"
+// Bundled, self-hosted, public-domain translations - safe to ship offline
+// with no ongoing licensing cost. BBE (Bible in Basic English) is public
+// domain like WEB and KJV. NIV, NKJV and RSV (asked about alongside KJV)
+// are all still under active copyright held by their respective publishers
+// (Biblica/Zondervan, Thomas Nelson, and the National Council of Churches)
+// - none are public domain, so none can be bundled this same way; adding
+// one of those would mean either a paid license to redistribute the full
+// text, or a live, rate-limited API call per chapter instead of a bundled
+// require() below - a real product/cost decision, not a code change.
+export type BibleTranslationId = "web" | "kjv" | "bbe"
 
 export const DEFAULT_BIBLE_TRANSLATION: BibleTranslationId = "web"
 
 export const BIBLE_TRANSLATIONS: { id: BibleTranslationId; name: string; shortName: string }[] = [
   { id: "web", name: "World English Bible", shortName: "WEB" },
   { id: "kjv", name: "King James Version (1769)", shortName: "KJV" },
+  { id: "bbe", name: "Bible in Basic English", shortName: "BBE" },
 ]
 
 export const getBibleTranslationName = (translation: BibleTranslationId): string =>
@@ -40,6 +41,7 @@ type BundledBibleData = {
 const BUNDLED_DATA_LOADERS: Record<BibleTranslationId, () => BundledBibleData> = {
   web: () => require("./data/web.json"),
   kjv: () => require("./data/kjv.json"),
+  bbe: () => require("./data/bbe.json"),
 }
 
 const cache = new Map<BibleTranslationId, BundledBibleData>()

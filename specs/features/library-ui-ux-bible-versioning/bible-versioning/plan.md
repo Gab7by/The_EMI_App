@@ -14,6 +14,10 @@ Library and live podcast both pick the new versions up.
 
 ### Step 1 — Bundle BBE
 
+**Status:** Done (2026-11-27). Source: `seven1m/open-bibles` → `eng-bbe.usfx.xml`
+(Public Domain), converted to `lib/bible/data/bbe.json`; registry + loader wired.
+See [`verification.md`](./verification.md).
+
 **Goal:** BBE readable offline in the Library + live podcast.
 
 **Work:** add `bbe` to the translation registry (`BibleTranslationId`,

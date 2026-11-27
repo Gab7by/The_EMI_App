@@ -9,7 +9,7 @@
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| L-12.1 | Bible versioning — add new Bible versions (ISV, ESV, NKJV, BBE, MSG, AMP); BBE bundlable (public domain), ISV/ESV/NKJV/AMP/MSG via API.Bible — NKJV, AMP, MSG from API; research + licensing verified 2026-11-27, implementation pending frame/plan — [`bible-versioning/`](./bible-versioning/) | Frame + plan drafted (2026-11-27); pending approval |
+| L-12.1 | Bible versioning — add new Bible versions (ISV, ESV, NKJV, BBE, MSG, AMP); BBE bundlable (public domain), ISV/ESV/NKJV/AMP/MSG via API.Bible — NKJV, AMP, MSG from API; research + licensing verified 2026-11-27 — [`bible-versioning/`](./bible-versioning/) | Frame + plan approved; Step 1 (BBE bundle) done 2026-11-27; Steps 2–3 pending |
 | L-12.2 | UI/UX improvement sweep — go through the whole app UI/UX and look for improvements | Planned (next) |
 
 ## Notes

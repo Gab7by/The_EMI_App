@@ -24,11 +24,11 @@ planned after it.
 | 5 | Community and content | Done | 2026-08-25 → 2026-09-30 |
 | 6 | Discipleship | Done | 2026-09-19 → 2026-09-26 |
 | 7 | Guest access | Done | 2026-10-13 → 2026-10-22 |
-| 8 | Security and data hygiene | Done, close-out folded into Phase 12 | 2026-10-18 → 2026-10-26 |
+| 8 | Security and data hygiene | Done, close-out folded into Phase 13 | 2026-10-18 → 2026-10-26 |
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
-| 11 | Library revamp | Planned (next) | — |
-| 12 | Library UI/UX and Bible Versioning | Planned (next) | — |
+| 11 | Library revamp | In progress (preview QA pending) | — |
+| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 Step 1 done; Steps 2–3 + L-12.2 pending | — |
 | 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
 
@@ -139,7 +139,7 @@ planned after it.
 
 ### Phase 8 — Security And Data Hygiene
 
-**Status:** Done, with close-out items folded into Phase 12
+**Status:** Done, with close-out items folded into Phase 13
 **Window:** 2026-10-18 → 2026-10-26
 
 **Completed work**
@@ -147,7 +147,7 @@ planned after it.
   recording read/delete restore, live-chat cleanup trigger, deployed
   `get-recording-url` removal, debug-log cleanup.
 
-**Close-out folded into Phase 12**
+**Close-out folded into Phase 13**
 - Final live-policy verification, including the `live_podcasts.is_unlisted`
   question, and migration-history reconciliation against the live database.
 
@@ -283,8 +283,8 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 ## Phase 12 — Library UI/UX Improvements And Bible Versioning (Next)
 
-**Status:** Planned (next) — framed for the phase that follows Phase 11's preview
-build; step-gated, no code starts before the frame and plan are approved.
+**Status:** In progress — L-12.1 Step 1 (bundle BBE) implemented 2026-11-27;
+Steps 2–3 and L-12.2 pending. Phase 11 preview QA remains an open gate.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -299,8 +299,8 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| L-13.1 | App-wide UI/UX improvement sweep — go through the whole app UI/UX and look for improvements | Planned (next) |
-| L-13.2 | Bible versioning — L1/L2 patterns extended so new Bible versions are added and usable in both the Library and the live podcast | Planned (next) |
+| L-12.1 | Bible versioning — BBE bundled (Step 1 done); NKJV/AMP/MSG via API.Bible (Steps 2–3 pending) | Step 1 done; Steps 2–3 pending |
+| L-12.2 | App-wide UI/UX improvement sweep — go through the whole app UI/UX and look for improvements | Planned (next) |
 
 ### Library direction
 
