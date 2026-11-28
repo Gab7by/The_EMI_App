@@ -1,7 +1,7 @@
 # Plan — Library Experience Redesign (L-12.2)
 
-**Status:** Proposed (2026-11-28) — awaiting approval. No step starts before the
-previous step is checked.
+**Status:** Approved 2026-11-28. Steps 1–5 implemented; Step 6 (OTA + manual QA)
+pending.
 **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md)
 
@@ -22,7 +22,7 @@ the report.
 
 ### Step 0 — Approval gate
 
-**Status:** Pending.
+**Status:** Approved 2026-11-28.
 
 Frame + plan approved by the user. No code before this is checked.
 
@@ -33,8 +33,9 @@ three sections.
 
 **Work:**
 
-- `components/ui/pressable-scale.tsx` — Reanimated scale/opacity on press,
-  optional `haptic` (`light`/`selection`), `android_ripple`, forwards
+- `components/ui/pressable-scale.tsx` — pressed scale/opacity (array style so
+  NativeWind's `className` still merges), optional `haptic`
+  (`light`/`medium`/`selection`), `android_ripple`, forwards
   `accessibilityRole`, `accessibilityLabel`, `accessibilityState`, `disabled`,
   `hitSlop`, and `style`.
 - `components/ui/sheet.tsx` — transparent `Modal` bottom sheet with backdrop,
@@ -120,24 +121,38 @@ guest/member/admin pass.
   - the existing policies from `20261122153000` then apply unchanged.
 - `lib/books.ts`:
   - `getBooks` throws a typed error instead of returning `[]`;
-  - `uploadBook` returns `{ book } | { error: { code, message } }` with readable
-    mappings (bucket missing, RLS, too large, wrong type, network);
-  - extract pure `validateBookFile({ name, size, mime })` and
-    `mapBookUploadError(error)` for tests;
-  - send an `ArrayBuffer` body if the `Uint8Array` round trip fails on device.
+  - `uploadBook` returns `{ ok: true, book } | { ok: false, code, message }`
+    with readable mappings (bucket missing, RLS, too large, wrong type,
+    network);
+  - use the proven audio/image path — `fetch(uri) → arrayBuffer()` and
+    `upload(path, arrayBuffer, { contentType: 'application/pdf', upsert:
+    false })` — not `File.bytes()`;
+  - extract pure `validateBookFile()` and `mapBookUploadError()` into
+    `lib/book-upload.ts` (no Supabase import) so they are unit-testable;
+  - clean up the uploaded object if the `books` insert fails.
 - `components/library/book-row.tsx` — PDF tile, name, `date · size`, chevron,
   pressed feedback, guest-aware press.
-- `components/library/upload-book-sheet.tsx` — sheet with close, file card,
-  "Choose PDF"/"Replace", labelled name field, inline error, lime button with
-  **dark** text, spinner, Cancel; resets on close; validates type and size.
+- `components/library/upload-book-sheet.tsx` — mirrors the music sheet:
+  - `Sheet` with drag handle, title "Upload book", close X, backdrop tap, and
+    Android back all dismiss (no "press back to close" trap);
+  - subtitle "PDF only · up to 50 MB";
+  - dashed pick card with a lime circular `FileText` icon and "Choose a PDF",
+    then a solid card with filename + size + "Replace";
+  - labelled "Book name" field pre-filled from the filename;
+  - inline red error banner with `AlertCircle` (not an `Alert`);
+  - footer: `Cancel` ghost pill + lime `Upload` pill with **dark** text and a
+    spinner; disabled state uses `#184832` with muted text;
+  - reset all state on close; block dismissal while uploading.
 - `app/(tabs)/library.tsx` Books section:
-  - skeleton rows while loading;
-  - empty state with role-aware copy and an admin "Upload your first book" CTA;
+  - skeleton rows while loading (not a lone spinner);
+  - empty state with a large lime-tinted book glyph, a real title, role-aware
+    body copy, and an admin "Upload your first book" CTA;
   - error state with retry;
+  - a proper `+ Upload` pill in the section's meta row (not cramped beside the
+    heading);
   - PDF modal: loading, signed-URL failure + retry, `PdfView` error state;
-  - admin upload action in the header (not a cramped inline pill).
-- Tests: `lib/books.test.ts` (validation, size/type rejection, error mapping,
-  guest/member/admin branch of the empty-state copy helper if extracted).
+- Tests: `lib/book-upload.test.ts` (validation, size/type rejection, error
+  mapping) and `lib/books.test.ts` only if a non-Supabase helper remains.
 
 **Gate G3:** approve applying the bucket migration to the live project, then
 read it back:
@@ -220,6 +235,7 @@ App / UI:
 Logic:
 
 - `lib/library-sections.ts` (new)
+- `lib/book-upload.ts` (new)
 - `lib/books.ts`
 - `lib/bible/index.ts` (export helpers only; no new translations)
 - `types/book-types.ts` (only if a result type is added)
@@ -231,7 +247,7 @@ Backend:
 Tests:
 
 - `lib/library-sections.test.ts` (new)
-- `lib/books.test.ts` (new)
+- `lib/book-upload.test.ts` (new)
 - `lib/bible.test.ts` (new)
 
 Docs:

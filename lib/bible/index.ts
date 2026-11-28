@@ -167,3 +167,12 @@ export const searchBibleBooks = (query: string): BibleBook[] => {
 
   return BIBLE_BOOKS.filter((book) => book.name.toLowerCase().includes(normalized))
 }
+
+/** Reading text size bounds, shared by the reader and its reading sheet. */
+export const BIBLE_FONT_SIZE_MIN = 14
+export const BIBLE_FONT_SIZE_MAX = 24
+export const BIBLE_FONT_SIZE_DEFAULT = 17
+export const BIBLE_FONT_SIZE_STEP = 2
+
+export const clampBibleFontSize = (size: number): number =>
+  Math.min(BIBLE_FONT_SIZE_MAX, Math.max(BIBLE_FONT_SIZE_MIN, size))

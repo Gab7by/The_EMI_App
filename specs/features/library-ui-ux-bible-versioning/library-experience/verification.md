@@ -1,7 +1,7 @@
 # Verification — Library Experience Redesign (L-12.2)
 
-**Status:** Not started — frame + plan drafted (2026-11-28); no implementation
-performed.
+**Status:** Implemented (2026-11-28) — local checks pass; preview OTA and device
+QA pending.
 **Date:** 2026-11-28
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
@@ -30,21 +30,40 @@ work:
 - `specs/features/library-revamp/pdf-books/verification.md:34` — upload round
   trip still recorded as pending.
 
+## Implementation evidence (2026-11-28)
+
+- Library shell rebuilt around `components/library/library-header.tsx` and
+  `components/library/library-section-rail.tsx` (Sermons → Books → Bible).
+- Books: `components/library/book-row.tsx`,
+  `components/library/upload-book-sheet.tsx`, typed `lib/books.ts`, pure
+  `lib/book-upload.ts`, and
+  `supabase/migrations/20261128120000_create_books_storage_bucket.sql`
+  (applied; readback verified).
+- Bible: `components/podcast/bibleReader.tsx` now has a home step (translation
+  chips + search + OT/NT list), compact reader, floating reading pill, and
+  `components/podcast/bibleReadingSheet.tsx`.
+- Pressed feedback: `components/ui/pressable-scale.tsx` applied to sermon rows,
+  the mini player, the rail, Books, and Bible controls.
+- Library-only reset: `app/(tabs)/library.tsx` clears book/chapter on Bible
+  entry and close, and returns to the previous section.
+
 ## Checks (to be filled in as steps complete)
 
 | Step | Check | Result | Date |
 |---|---|---|---|
-| 1 | `npm run typecheck` | Not run | — |
-| 1 | `npm test -- --runInBand` | Not run | — |
-| 2 | Rail/header visual check, 320 pt + 430 pt | Not run | — |
-| 3 | Guest/member/admin Sermons pass | Not run | — |
-| 4 | `select ... from storage.buckets where id='books'` | Not run | — |
-| 4 | Admin upload round trip on device | Not run | — |
-| 4 | Member open + guest Join prompt | Not run | — |
-| 5 | Library Bible start/reset | Not run | — |
-| 5 | Live podcast host share → member jump | Not run | — |
-| 6 | `npm run lint` (0 errors) | Not run | — |
-| 6 | Preview OTA + manual QA | Not run | — |
+| 1 | `npm run typecheck` | Pass | 2026-11-28 |
+| 1 | `npm test -- --runInBand` | Pass — 90 tests, 9 suites | 2026-11-28 |
+| 2 | Rail/header visual check, 320 pt + 430 pt | Pending device QA | — |
+| 3 | Guest/member/admin Sermons pass | Pending device QA | — |
+| 4 | `select ... from storage.buckets where id='books'` | Pass — private, 52,428,800 B, `application/pdf` | 2026-11-28 |
+| 4 | Admin upload round trip on device | Pending device QA | — |
+| 4 | Member open + guest Join prompt | Pending device QA | — |
+| 5 | Library Bible start/reset | Pending device QA | — |
+| 5 | Live podcast host share → member jump | Pending device QA | — |
+| 6 | `npm run typecheck` (after Step 5) | Pass | 2026-11-28 |
+| 6 | `npm test -- --runInBand` (after Step 5) | Pass — 90 tests, 9 suites | 2026-11-28 |
+| 6 | `npm run lint` (0 errors) | Pass — 0 errors, 32 warnings (no new warnings) | 2026-11-28 |
+| 6 | Preview OTA + manual QA | Pending | — |
 
 ## Manual QA rows
 
@@ -85,14 +104,14 @@ work:
 ## Known gaps
 
 - No device QA yet.
-- The `books` bucket migration is not applied.
-- The RN upload body type (`Uint8Array` vs `ArrayBuffer`) is unverified.
+- The upload round trip uses the proven `fetch → arrayBuffer` path but still
+  needs a device confirmation with the new bucket.
 - Background playback and the app-wide sweep are out of scope for this feature.
 
 ## How to re-verify
 
 1. `npm run typecheck && npm test -- --runInBand && npm run lint`.
-2. Apply the books bucket migration and read it back.
+2. Read the `books` bucket back (already applied 2026-11-28):
 3. `eas update --branch preview`, then run the manual QA rows above.
 4. For a quick regression check: open Library, switch all three sections, open
    Bible (must start at Bible home), close (must return to the previous

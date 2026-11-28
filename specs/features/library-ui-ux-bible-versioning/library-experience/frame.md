@@ -43,14 +43,17 @@ project state.
      Policies exist, uploads cannot succeed. `public.books` has 0 rows.
    - The round trip was never device-verified
      (`specs/features/library-revamp/pdf-books/verification.md:34`).
-   - The upload modal has no close control (`library.tsx:520-567`); the enabled
-     Upload button is white text on lime (`:560`); `uploadBook` collapses every
-     failure to `null` (`lib/books.ts:44-67`) so the alert cannot say why.
+   - The upload modal has no close control and no backdrop dismissal
+     (`library.tsx:520-567`); the only way out is the Android hardware back
+     button. The enabled Upload button is white text on lime (`:560`);
+     `uploadBook` collapses every failure to `null` (`lib/books.ts:44-67`) so
+     the alert cannot say why.
    - `getBooks` swallows errors and returns `[]` (`lib/books.ts:15-19`), so a
      failed query renders as "No books yet".
    - A failed signed URL leaves the PDF viewer spinning forever
      (`library.tsx:505-514`).
-   - The empty state is a generic icon + two lines with no next action.
+   - The empty state is a generic icon + two lines with no next action, and the
+     inline "Upload Book" pill is cramped next to the section title.
 
 4. **Bible is hard to enter and hard to read.**
    - `BibleReader` initialises to the reader whenever `bookId && chapter` exist
@@ -146,6 +149,34 @@ When L-12.2 is done:
   link). Moving it must not make it disappear.
 - The Bible reader is shared with the live podcast. Changes must keep the host
   "Share with everyone" path and the member jump-to-shared-reading path intact.
+
+## Reference patterns (existing uploads, 2026-11-28)
+
+The Books flow must match how the app already uploads music and images, not
+invent a parallel style:
+
+- **Audio (background music)** — `components/podcast/musicSheet.tsx`:
+  `PodcastBottomSheet` with a backdrop `Pressable` that closes on outside tap
+  plus `onRequestClose` for Android back; a dashed pick card with a lime
+  circular icon and the chosen filename; `Clear` + `Upload` pills with dark
+  text on lime and a spinner; a success/error banner with `CheckCircle2` /
+  `AlertCircle`; disabled buttons use `#184832` with muted text; the upload
+  block sits below the list because it is an occasional action.
+- **Audio data layer** — `lib/storage.ts:141-186`: `DocumentPicker` with
+  `copyToCacheDirectory: true`, then `fetch(uri) → arrayBuffer()` and
+  `supabase.storage.upload(path, arrayBuffer, { contentType, upsert: false })`.
+  This is the proven RN body type; `uploadBook` should copy it instead of
+  `File.bytes()`.
+- **Images** — `lib/storage.ts:65-94` uses the same `fetch → arrayBuffer`
+  path; `app/(profile)/slider-images.tsx` shows the replace-in-place and
+  busy-state pattern (pencil overlay, `ActivityIndicator`, `hapticSuccess`).
+- **Sheet shell** — `components/podcast/livePodcastShared.tsx:1541-1594`
+  (`PodcastBottomSheet`): nested `SafeAreaProvider` inside the `Modal` so the
+  sheet measures the real bottom inset, backdrop press, `maxHeight` 82%,
+  `rounded-t-[24px]`, drag handle.
+
+The new `components/ui/sheet.tsx` mirrors that shell for Library surfaces
+without coupling the Library to the podcast component.
 
 ## Approved decisions (2026-11-28)
 
