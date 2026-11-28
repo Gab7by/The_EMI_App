@@ -285,10 +285,10 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 **Status:** In progress — L-12.1 Steps 1–3 implemented (BBE bundled;
 NKJV/AMP/MSG via deployed API.Bible proxy with caching + attribution);
-preview QA pending. L-12.2 implemented (2026-11-28): section rail + morphing
-header, Books upload with the `books` bucket applied to the live project, Bible
-home + compact reader, pressed-feedback primitives; preview OTA + manual QA
-pending. Phase 11 preview QA remains an open gate.
+preview QA pending. L-12.2 implemented and published to preview (2026-11-28):
+section rail + morphing header, Books upload with the `books` bucket applied to
+the live project, Bible home + compact reader, pressed-feedback primitives;
+manual QA pending. Phase 11 preview QA remains an open gate.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -304,7 +304,7 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
 | Mini feature | Scope | Status |
 |---|---|---|
 | L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy | Steps 1–3 implemented; preview QA pending |
-| L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./features/library-ui-ux-bible-versioning/library-experience/) | Implemented (2026-11-28); preview QA pending |
+| L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./features/library-ui-ux-bible-versioning/library-experience/) | Implemented + preview OTA published (2026-11-28); manual QA pending |
 
 ### Library direction
 

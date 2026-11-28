@@ -1,7 +1,7 @@
 # Plan — Library Experience Redesign (L-12.2)
 
-**Status:** Approved 2026-11-28. Steps 1–5 implemented; Step 6 (OTA + manual QA)
-pending.
+**Status:** Approved 2026-11-28. Steps 1–5 implemented; Step 6 OTA published
+(preview, 2026-11-28) and manual QA pending.
 **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md)
 

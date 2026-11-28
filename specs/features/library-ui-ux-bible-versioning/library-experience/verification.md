@@ -1,7 +1,7 @@
 # Verification — Library Experience Redesign (L-12.2)
 
-**Status:** Implemented (2026-11-28) — local checks pass; preview OTA and device
-QA pending.
+**Status:** Implemented and published to preview (2026-11-28) — local checks
+pass; manual device QA pending.
 **Date:** 2026-11-28
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
@@ -63,7 +63,8 @@ work:
 | 6 | `npm run typecheck` (after Step 5) | Pass | 2026-11-28 |
 | 6 | `npm test -- --runInBand` (after Step 5) | Pass — 90 tests, 9 suites | 2026-11-28 |
 | 6 | `npm run lint` (0 errors) | Pass — 0 errors, 32 warnings (no new warnings) | 2026-11-28 |
-| 6 | Preview OTA + manual QA | Pending | — |
+| 6 | Preview OTA | Published — iOS group `ad8969bc-8b3a-45a1-a1f9-0cfa13ce28e6`; Android group `57813a98-fc13-4acb-a304-f6a865ad55b9`; commit `b3d80d4` | 2026-11-28 |
+| 6 | Manual QA | Pending device pass | — |
 
 ## Manual QA rows
 
@@ -103,7 +104,7 @@ work:
 
 ## Known gaps
 
-- No device QA yet.
+- No device QA yet (the preview OTA is published; run the QA rows above).
 - The upload round trip uses the proven `fetch → arrayBuffer` path but still
   needs a device confirmation with the new bucket.
 - Background playback and the app-wide sweep are out of scope for this feature.
