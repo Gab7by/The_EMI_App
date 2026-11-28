@@ -28,7 +28,7 @@ planned after it.
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
 | 11 | Library revamp | In progress (preview QA pending) | — |
-| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 done (preview QA pending); L-12.2 pending | — |
+| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 done (preview QA pending); L-12.2 frame + plan drafted | — |
 | 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
 
@@ -281,11 +281,12 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 ---
 
-## Phase 12 — Library UI/UX Improvements And Bible Versioning (Next)
+## Phase 12 — Library UI/UX Improvements And Bible Versioning (In Progress)
 
 **Status:** In progress — L-12.1 Steps 1–3 implemented (BBE bundled;
 NKJV/AMP/MSG via deployed API.Bible proxy with caching + attribution);
-preview QA pending. Phase 11 preview QA remains an open gate.
+preview QA pending. L-12.2 frame + plan drafted (2026-11-28), awaiting approval.
+Phase 11 preview QA remains an open gate.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -301,7 +302,7 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
 | Mini feature | Scope | Status |
 |---|---|---|
 | L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy | Steps 1–3 implemented; preview QA pending |
-| L-12.2 | App-wide UI/UX improvement sweep — go through the whole app UI/UX and look for improvements | Planned (next) |
+| L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./features/library-ui-ux-bible-versioning/library-experience/) | Frame + plan drafted (2026-11-28); awaiting approval |
 
 ### Library direction
 
@@ -309,10 +310,19 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
   without regressing guest/member/admin behaviour.
 - New Bible versions are content additions shared by the Library and live podcast
   reader paths.
+- The original L-12.2 "app-wide UI/UX sweep" moves to a later phase so the
+  Library experience can close with its own QA gate.
+- Library background playback (root player store + owner-aware foreground
+  service + live-priority arbitration) is proposed as a separate later
+  phase/triad, not part of L-12.2.
+- The share-preview metadata fix is external (`v0-the-menorah.vercel.app`) and
+  has no repo work in this phase.
 
 ### Exit criteria
 
-- UI/UX sweep findings implemented behind the existing design language.
+- L-12.2 findings implemented behind the existing design language; Books upload
+  works end to end (private bucket + admin round trip + member read + guest Join
+  prompt).
 - At least one new Bible version usable in the Library and in the live podcast.
 - Phase marked done via its triad and verification record.
 
