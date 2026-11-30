@@ -52,6 +52,40 @@ work:
   reuses signed URLs for 9 minutes to skip the round trip; `invalidateBookSignedUrl`
   plus a native cache-entry removal make "Try again" start clean.
 
+## Follow-up — admin book delete (L-12.4, 2026-11-30)
+
+- `lib/books.ts` → `deleteBook` removes the `books` row, drops the cached
+  signed link, then removes the PDF from the private `books` bucket. A storage
+  failure leaves a private orphan rather than a broken row.
+- `components/library/book-row.tsx` shows an admin-only trash action; the
+  Library confirms with a destructive alert, updates the query cache, and
+  deletes the saved reading position.
+- Migration `20261130120000_add_books_storage_delete_policy.sql` adds the
+  admin-only `storage.objects` DELETE policy for `bucket_id = 'books'`,
+  mirroring the recordings policy. It has **not been applied** (the Supabase
+  MCP used previously is unavailable in this environment); the row delete
+  already works without it.
+- Tests: `lib/books.test.ts` covers row-then-file order, no file removal when
+  the row delete fails, and success when only storage cleanup fails.
+
+| Check | Result | Date |
+|---|---|---|
+| `npm run typecheck` | Pass | 2026-11-30 |
+| `npm test -- --runInBand` | Pass — 111 tests, 11 suites | 2026-11-30 |
+| `npm run lint` | Pass — 0 errors, 32 warnings | 2026-11-30 |
+| `npx expo export --platform android` | Pass | 2026-11-30 |
+| Preview OTA | Android `63429cdf-deb7-4e55-be2a-f07290e1db15`; iOS `4f2c6a79-7838-485a-a4cd-dd3fea44b8c3`; commit `ba81dce` | 2026-11-30 |
+| Migration application | **Pending** — apply `20261130120000` before relying on PDF cleanup | — |
+
+Manual QA: as admin, tap a book's trash action, confirm it disappears from the
+list and reopening it fails; cancel leaves it untouched; members/guests see no
+trash action.
+
+Known gap: the native PDF cache entry for a deleted book is left in the
+device's persistent cache; the library only exposes removal by entry key and
+the key is derived natively. It contains only the private PDF and is cleared
+with the app's cache. Removing it can be a follow-up if delete volume grows.
+
 ## Checks (to be filled in as steps complete)
 
 | Step | Check | Result | Date |
