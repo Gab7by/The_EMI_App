@@ -1,4 +1,5 @@
 import BookRow from '@/components/library/book-row'
+import { BookReader } from '@/components/library/book-reader'
 import LibraryHeader from '@/components/library/library-header'
 import { LibrarySectionRail } from '@/components/library/library-section-rail'
 import { UploadBookSheet } from '@/components/library/upload-book-sheet'
@@ -11,7 +12,7 @@ import { BibleReader } from '@/components/podcast/bibleReader'
 import { getTabBarBottomOffset, TAB_BAR_HEIGHT } from '@/constants/tabs'
 import { useRecordingPlayer } from '@/hooks/useRecordingPlayer'
 import { DEFAULT_BIBLE_TRANSLATION, type BibleTranslationId } from '@/lib/bible'
-import { getBookSignedUrl, getBooks, invalidateBookSignedUrl } from '@/lib/books'
+import { getBooks } from '@/lib/books'
 import { useJoinMenorah } from '@/lib/join-menorah'
 import {
     DEFAULT_LIBRARY_SECTION,
@@ -27,28 +28,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { AlertCircle, BookOpen, Plus, Upload } from 'lucide-react-native'
-import { PdfCache, PdfView } from 'react-native-pdf-jsi'
 import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, Modal, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const USER_PAGE_SIZE = 15
 const ADMIN_PAGE_SIZE = 20
-
-/**
- * Book storage paths are timestamped and immutable, so one path is one PDF
- * revision and a safe native cache key. The stored copy is reused for a week
- * before it is revalidated, so reopening a book does not download it again
- * even though each signed URL is different.
- */
-const BOOK_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
-
-const bookPdfSource = (uri: string, book: Book) => ({
-    uri,
-    cache: 'persistent' as const,
-    cacheKey: book.storage_path,
-    maxAgeMs: BOOK_CACHE_MAX_AGE_MS,
-})
 
 /** Three muted rows that match the real book card, so loading does not flash
  * a single spinner in the middle of an otherwise full screen. */
@@ -91,8 +76,6 @@ export default function LibraryScreen() {
 
     const [showUploadSheet, setShowUploadSheet] = useState(false)
     const [openBookId, setOpenBookId] = useState<string | null>(null)
-    const [pdfUrl, setPdfUrl] = useState<string | null>(null)
-    const [pdfError, setPdfError] = useState<string | null>(null)
 
     const isGuest = useAuthStore((state) => state.authStatus === 'guest')
     const joinListener = useJoinMenorah()
@@ -210,50 +193,16 @@ export default function LibraryScreen() {
         setPlayerVisible(true)
     }, [])
 
-    const loadPdf = useCallback(async (book: Book) => {
-        setPdfUrl(null)
-        setPdfError(null)
-        try {
-            const url = await getBookSignedUrl(book.storage_path)
-            setPdfUrl(url)
-        } catch {
-            setPdfError('Check your connection and try again.')
-        }
-    }, [])
-
     const handleOpenBook = useCallback((book: Book) => {
         if (isGuest) {
             joinListener()
             return
         }
         setOpenBookId(book.id)
-        void loadPdf(book)
-    }, [isGuest, joinListener, loadPdf])
-
-    const handleRetryBook = useCallback(() => {
-        if (!openBook) return
-
-        // A failed open can leave a partial stored copy behind. Drop it (and
-        // the cached link) so the retry really starts over instead of failing
-        // the same way again.
-        invalidateBookSignedUrl(openBook.storage_path)
-
-        if (!pdfUrl) {
-            void loadPdf(openBook)
-            return
-        }
-
-        const source = bookPdfSource(pdfUrl, openBook)
-        void PdfCache.getEntry(source)
-            .then((entry) => (entry ? PdfCache.remove(entry.key) : undefined))
-            .catch(() => undefined)
-            .finally(() => void loadPdf(openBook))
-    }, [loadPdf, openBook, pdfUrl])
+    }, [isGuest, joinListener])
 
     const handleCloseBook = useCallback(() => {
         setOpenBookId(null)
-        setPdfUrl(null)
-        setPdfError(null)
     }, [])
 
     const handleBookUploaded = useCallback((book: Book) => {
@@ -626,62 +575,13 @@ export default function LibraryScreen() {
                     />
                 ) : null}
 
-                {openBook && (
-                    <Modal visible onRequestClose={handleCloseBook} animationType="slide" statusBarTranslucent>
-                        <View className="flex-1 bg-menorah-bg" style={{ paddingTop: insets.top }}>
-                            <View className="flex-row items-center justify-between px-4 py-3">
-                                <Text className="mr-3 flex-1 text-[15px] font-semibold text-white" numberOfLines={1}>
-                                    {openBook.name}
-                                </Text>
-                                <PressableScale
-                                    onPress={handleCloseBook}
-                                    haptic="light"
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Close book"
-                                    className="h-9 w-9 items-center justify-center rounded-full bg-white/10"
-                                >
-                                    <MaterialCommunityIcons name="close" size={20} color="#D7FF00" />
-                                </PressableScale>
-                            </View>
-
-                            <View className="flex-1 px-3 pb-4">
-                                {pdfError ? (
-                                    <View className="flex-1 items-center justify-center px-6">
-                                        <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-[#F3523C]/12">
-                                            <AlertCircle size={28} color="#FF8A7A" />
-                                        </View>
-                                        <Text className="text-center text-[14px] font-semibold text-[#F2F5EE]">
-                                            Could not open this book
-                                        </Text>
-                                        <Text className="mt-2 text-center text-[12.5px] leading-5 text-[#8FA396]">
-                                            {pdfError}
-                                        </Text>
-                                        <PressableScale
-                                            onPress={handleRetryBook}
-                                            haptic="medium"
-                                            accessibilityRole="button"
-                                            accessibilityLabel="Retry opening the book"
-                                            className="mt-5 rounded-full bg-[#D7FF00] px-5 py-2.5"
-                                        >
-                                            <Text className="text-[12.5px] font-semibold text-[#143703]">Try again</Text>
-                                        </PressableScale>
-                                    </View>
-                                ) : pdfUrl ? (
-                                    <PdfView
-                                        source={bookPdfSource(pdfUrl, openBook)}
-                                        style={{ flex: 1, width: '100%' }}
-                                        onError={() => setPdfError('The PDF could not be rendered.')}
-                                    />
-                                ) : (
-                                    <View className="flex-1 items-center justify-center">
-                                        <ActivityIndicator size="large" color="#D7FF00" />
-                                        <Text className="mt-3 text-[12.5px] text-[#8FA396]">Preparing book…</Text>
-                                    </View>
-                                )}
-                            </View>
-                        </View>
-                    </Modal>
-                )}
+                {openBook ? (
+                    <BookReader
+                        key={openBook.id}
+                        book={openBook}
+                        onClose={handleCloseBook}
+                    />
+                ) : null}
 
                 <UploadBookSheet
                     visible={showUploadSheet}
