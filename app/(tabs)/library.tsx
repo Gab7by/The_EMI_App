@@ -71,7 +71,6 @@ export default function LibraryScreen() {
     const [bibleTranslation, setBibleTranslation] = useState<BibleTranslationId>(DEFAULT_BIBLE_TRANSLATION)
 
     const [playerVisible, setPlayerVisible] = useState(false)
-    const [activeRecording, setActiveRecording] = useState<Recording | null>(null)
     const [visibleCount, setVisibleCount] = useState(isAdmin ? ADMIN_PAGE_SIZE : USER_PAGE_SIZE)
     const [isLoadingMore, setIsLoadingMore] = useState(false)
 
@@ -118,26 +117,13 @@ export default function LibraryScreen() {
         currentIndex,
         setRecordings,
         recordings: playerQueue,
+        currentRecording,
     } = useRecordingPlayer()
 
-    // The player can change what is playing on its own (Next/Previous, and
-    // auto-advance when a recording ends), while `activeRecording` is only set
-    // when a row is tapped. Deriving the displayed recording from the player's
-    // own queue keeps the title, artwork, date and duration in sync with what
-    // is actually audible.
-    //
-    // `loadingId` is set synchronously when a load starts, so tapping another
-    // row shows it immediately rather than showing the previous one until the
-    // new source resolves. `activeRecording` remains the "player is open" flag:
-    // once it is cleared (Stop) nothing is rendered, even if the hook still
-    // holds a queue and an index.
-    const loadingRecording = loadingId
-        ? playerQueue.find((item) => item.id === loadingId) ?? null
-        : null
-    const queueRecording = currentIndex !== null ? playerQueue[currentIndex] ?? null : null
-    const currentRecording = activeRecording
-        ? loadingRecording ?? queueRecording ?? activeRecording
-        : null
+    // `currentRecording` comes from the root provider, which owns the single
+    // sermon player. It tracks taps, Next/Previous, and auto-advance, and is
+    // cleared on Stop; this screen only decides whether the full player or the
+    // mini bar is visible.
 
     const filteredRecordings = useMemo(() => {
         const query = searchQuery.trim().toLowerCase()
@@ -170,7 +156,6 @@ export default function LibraryScreen() {
     }, [previousSection])
 
     const handlePlay = useCallback(async (recording: Recording, index: number) => {
-        setActiveRecording(recording)
         setPlayerVisible(true)
         setRecordings(filteredRecordings)
         await loadRecording(recording, index)
@@ -183,7 +168,6 @@ export default function LibraryScreen() {
     const handleStop = useCallback(() => {
         stop()
         setPlayerVisible(false)
-        setActiveRecording(null)
     }, [stop])
 
     const handleClosePlayer = useCallback(() => {

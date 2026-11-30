@@ -14,6 +14,7 @@ import { AndroidAudioTypePresets, AudioSession }  from "@livekit/react-native"
 import * as SplashScreen from "expo-splash-screen"
 import { useForegroundService } from "@/hooks/useForegroundService";
 import { useLiveKitStore } from "@/store/livekit-store";
+import { RecordingPlayerProvider } from "@/components/recording/recording-player-provider";
 
 SplashScreen.preventAutoHideAsync()
 
@@ -273,26 +274,28 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false
-          }}
-        >
-          <Stack.Protected guard={canAccessTabs}>
-            <Stack.Screen
-              name="(tabs)"
-            />
-          </Stack.Protected>
-          <Stack.Protected guard={authStatus !== 'signed-in'}>
-            <Stack.Screen
-              name="(auth)"
-            />
-          </Stack.Protected>
-        </Stack>
-        <LiveKitAudioManager />
-        <LiveKitForegroundService />
-        <PortalHost />
-        <ForgotPasswordModal />
+        <RecordingPlayerProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false
+            }}
+          >
+            <Stack.Protected guard={canAccessTabs}>
+              <Stack.Screen
+                name="(tabs)"
+              />
+            </Stack.Protected>
+            <Stack.Protected guard={authStatus !== 'signed-in'}>
+              <Stack.Screen
+                name="(auth)"
+              />
+            </Stack.Protected>
+          </Stack>
+          <LiveKitAudioManager />
+          <LiveKitForegroundService />
+          <PortalHost />
+          <ForgotPasswordModal />
+        </RecordingPlayerProvider>
       </SafeAreaProvider>
     </QueryClientProvider>
   );
