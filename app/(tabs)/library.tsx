@@ -11,7 +11,7 @@ import { BibleReader } from '@/components/podcast/bibleReader'
 import { getTabBarBottomOffset, TAB_BAR_HEIGHT } from '@/constants/tabs'
 import { useRecordingPlayer } from '@/hooks/useRecordingPlayer'
 import { DEFAULT_BIBLE_TRANSLATION, type BibleTranslationId } from '@/lib/bible'
-import { getBookSignedUrl, getBooks } from '@/lib/books'
+import { getBookSignedUrl, getBooks, invalidateBookSignedUrl } from '@/lib/books'
 import { useJoinMenorah } from '@/lib/join-menorah'
 import {
     DEFAULT_LIBRARY_SECTION,
@@ -27,13 +27,28 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { AlertCircle, BookOpen, Plus, Upload } from 'lucide-react-native'
-import { PdfView } from 'react-native-pdf-jsi'
+import { PdfCache, PdfView } from 'react-native-pdf-jsi'
 import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, Modal, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const USER_PAGE_SIZE = 15
 const ADMIN_PAGE_SIZE = 20
+
+/**
+ * Book storage paths are timestamped and immutable, so one path is one PDF
+ * revision and a safe native cache key. The stored copy is reused for a week
+ * before it is revalidated, so reopening a book does not download it again
+ * even though each signed URL is different.
+ */
+const BOOK_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+const bookPdfSource = (uri: string, book: Book) => ({
+    uri,
+    cache: 'persistent' as const,
+    cacheKey: book.storage_path,
+    maxAgeMs: BOOK_CACHE_MAX_AGE_MS,
+})
 
 /** Three muted rows that match the real book card, so loading does not flash
  * a single spinner in the middle of an otherwise full screen. */
@@ -217,8 +232,23 @@ export default function LibraryScreen() {
 
     const handleRetryBook = useCallback(() => {
         if (!openBook) return
-        void loadPdf(openBook)
-    }, [loadPdf, openBook])
+
+        // A failed open can leave a partial stored copy behind. Drop it (and
+        // the cached link) so the retry really starts over instead of failing
+        // the same way again.
+        invalidateBookSignedUrl(openBook.storage_path)
+
+        if (!pdfUrl) {
+            void loadPdf(openBook)
+            return
+        }
+
+        const source = bookPdfSource(pdfUrl, openBook)
+        void PdfCache.getEntry(source)
+            .then((entry) => (entry ? PdfCache.remove(entry.key) : undefined))
+            .catch(() => undefined)
+            .finally(() => void loadPdf(openBook))
+    }, [loadPdf, openBook, pdfUrl])
 
     const handleCloseBook = useCallback(() => {
         setOpenBookId(null)
@@ -638,7 +668,7 @@ export default function LibraryScreen() {
                                     </View>
                                 ) : pdfUrl ? (
                                     <PdfView
-                                        source={{ uri: pdfUrl, cache: true }}
+                                        source={bookPdfSource(pdfUrl, openBook)}
                                         style={{ flex: 1, width: '100%' }}
                                         onError={() => setPdfError('The PDF could not be rendered.')}
                                     />

@@ -153,10 +153,23 @@ export const uploadBook = async (options: {
 }
 
 /**
+ * Signed URLs are valid for 10 minutes. Reusing one for 9 minutes means
+ * reopening a book does not need a network round trip, while still leaving a
+ * minute to start the download before the link expires.
+ */
+const SIGNED_URL_TTL_MS = 9 * 60 * 1000
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>()
+
+/**
  * A short-lived signed URL for the PDF. Throws so the viewer can show a real
  * error + retry instead of spinning forever.
  */
 export const getBookSignedUrl = async (storagePath: string): Promise<string> => {
+    const cached = signedUrlCache.get(storagePath)
+    if (cached && cached.expiresAt > Date.now()) {
+        return cached.url
+    }
+
     const { data, error } = await supabase.storage
         .from('books')
         .createSignedUrl(storagePath, 600)
@@ -166,5 +179,15 @@ export const getBookSignedUrl = async (storagePath: string): Promise<string> => 
         throw new Error(error?.message ?? 'Could not create a link for this book.')
     }
 
+    signedUrlCache.set(storagePath, {
+        url: data.signedUrl,
+        expiresAt: Date.now() + SIGNED_URL_TTL_MS,
+    })
+
     return data.signedUrl
+}
+
+/** Drops the cached link for a book so the next open creates a fresh one. */
+export const invalidateBookSignedUrl = (storagePath: string): void => {
+    signedUrlCache.delete(storagePath)
 }
