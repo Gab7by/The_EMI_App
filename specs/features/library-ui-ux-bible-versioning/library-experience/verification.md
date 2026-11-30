@@ -1,8 +1,8 @@
 # Verification — Library Experience Redesign (L-12.2)
 
-**Status:** Implemented and published to preview (2026-11-28) — local checks
-pass; manual device QA pending.
-**Date:** 2026-11-28
+**Status:** Implemented and published to preview (2026-11-28; PDF caching
+follow-up 2026-11-30) — local checks pass; manual device QA pending.
+**Date:** 2026-11-30
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -46,6 +46,11 @@ work:
   the mini player, the rail, Books, and Bible controls.
 - Library-only reset: `app/(tabs)/library.tsx` clears book/chapter on Bible
   entry and close, and returns to the previous section.
+- PDF caching (2026-11-30): `PdfView` uses `cache: 'persistent'` with the
+  immutable `books.storage_path` as `cacheKey` and a 7-day `maxAgeMs`, so a
+  reopen serves the stored PDF without downloading it again. `lib/books.ts`
+  reuses signed URLs for 9 minutes to skip the round trip; `invalidateBookSignedUrl`
+  plus a native cache-entry removal make "Try again" start clean.
 
 ## Checks (to be filled in as steps complete)
 
@@ -65,6 +70,10 @@ work:
 | 6 | `npm run lint` (0 errors) | Pass — 0 errors, 32 warnings (no new warnings) | 2026-11-28 |
 | 6 | Preview OTA | Published — iOS group `ad8969bc-8b3a-45a1-a1f9-0cfa13ce28e6`; Android group `57813a98-fc13-4acb-a304-f6a865ad55b9`; commit `b3d80d4` | 2026-11-28 |
 | 6 | Manual QA | Pending device pass | — |
+| 7 | PDF cache: `npm run typecheck` | Pass | 2026-11-30 |
+| 7 | PDF cache: `npm test -- --runInBand` | Pass — 95 tests, 10 suites | 2026-11-30 |
+| 7 | PDF cache: `npm run lint` | Pass — 0 errors, 32 warnings (no new warnings) | 2026-11-30 |
+| 7 | PDF cache: preview OTA | Published — Android group `395c2706-0b4c-48d1-94fc-433a6976d527` (runtime `0419f5…`); iOS group `5c52c4d6-a4fc-4a54-bccd-9412c13ce91a` (runtime `ea965f…`); commit `cd1dec1` | 2026-11-30 |
 
 ## Manual QA rows
 
@@ -81,6 +90,8 @@ work:
 - [ ] Sermons play; mini player and full player controls work with pressed
   feedback.
 - [ ] Books list opens; a PDF renders; a failed URL shows retry, not a spinner.
+- [ ] Reopening the same book is fast and does not download it again (open,
+  close, reopen with the network off).
 - [ ] Bible opens at the Bible home, not the last chapter.
 - [ ] Floating reading button changes translation and text size.
 - [ ] Copyright + `api.bible` link remain visible.
