@@ -1,7 +1,7 @@
 # Verification — Book Reader Presentation (L-12.3)
 
-**Status:** Implemented 2026-11-30 — local checks pass; device design sign-off
-and preview OTA pending.
+**Status:** Implemented and published to preview (2026-11-30) — local checks
+pass; device design sign-off and manual QA pending.
 **Date:** 2026-11-30
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
@@ -46,7 +46,7 @@ and preview OTA pending.
 | 1 | `npm run lint` | Pass — 0 errors, 32 warnings (no new warnings) | 2026-11-30 |
 | 2 | `npx expo export --platform android` | Pass | 2026-11-30 |
 | 6 | Device design sign-off (Gate G2) | Pending | — |
-| 6 | Preview OTA (Gate G3) | Pending explicit go-ahead | — |
+| 6 | Preview OTA (Gate G3) | Published — Android group `3337a5d2-be28-4f0b-aebc-b38aff3b2e95` (runtime `0419f5…`); iOS group `39d02a13-25b5-4916-b713-7cad4e37dd96` (runtime `ea965f…`); commit `29e524a` | 2026-11-30 |
 
 ## Manual QA rows
 
@@ -83,7 +83,7 @@ and preview OTA pending.
 
 ## Known gaps
 
-- No device QA yet; the preview OTA is not published pending Gate G3.
+- No device QA yet; the preview OTA is published, so run the QA rows above.
 - Resume is device-local; it does not sync across devices or accounts.
 - The page indicator uses the PDF page index, which can differ from a printed
   page number.

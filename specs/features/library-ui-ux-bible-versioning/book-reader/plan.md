@@ -1,6 +1,7 @@
 # Plan — Book Reader Presentation (L-12.3)
 
-**Status:** Proposed — awaiting approval (2026-11-30).
+**Status:** Approved 2026-11-30. Steps 1–6 implemented; preview OTA published
+(2026-11-30); device design sign-off and manual QA pending.
 **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning.
 **Frame:** [`frame.md`](./frame.md)
 

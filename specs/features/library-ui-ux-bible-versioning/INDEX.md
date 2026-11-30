@@ -2,8 +2,8 @@
 
 - **Phase status:** In progress — L-12.1 implemented (preview QA pending);
   L-12.2 implemented and published to preview (2026-11-28; PDF caching
-  follow-up 2026-11-30; manual QA pending); L-12.3 reader implemented
-  (device design sign-off and OTA pending).
+  follow-up 2026-11-30; manual QA pending); L-12.3 reader implemented and
+  published to preview (2026-11-30; device design sign-off pending).
 - **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 - **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via deployed API.Bible proxy; caching + attribution in place — [`bible-versioning/`](./bible-versioning/) | Steps 1–3 implemented; preview QA pending |
 | L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./library-experience/) | Implemented + preview OTA published (2026-11-28); PDF caching follow-up (2026-11-30); manual QA pending |
-| L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./book-reader/) | Implemented (2026-11-30); local checks pass; device sign-off + OTA pending |
+| L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./book-reader/) | Implemented + preview OTA published (2026-11-30); device sign-off and manual QA pending |
 
 ## Notes
 
