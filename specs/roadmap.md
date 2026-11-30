@@ -293,8 +293,9 @@ manual QA pending. L-12.3 reader implemented and published to preview
 (2026-11-30): edge-to-edge horizontal paging, fading chrome, page jump, PDF
 contents, device-local resume; device sign-off pending. L-12.4 admin book
 delete implemented and published (2026-11-30); the admin storage DELETE
-migration needs applying for file cleanup. Phase 11 preview QA remains an open
-gate.
+migration was applied on 2026-11-30 and the lone orphaned PDF was removed
+through the Storage API. L-12.5 background playback frame + plan proposed
+(2026-11-30; awaiting approval). Phase 11 preview QA remains an open gate.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -312,7 +313,8 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
 | L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy | Steps 1–3 implemented; preview QA pending |
 | L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./features/library-ui-ux-bible-versioning/library-experience/) | Implemented + preview OTA published (2026-11-28); PDF caching follow-up (2026-11-30); manual QA pending |
 | L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./features/library-ui-ux-bible-versioning/book-reader/) | Implemented + preview OTA published (2026-11-30); device sign-off and manual QA pending |
-| L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, admin storage DELETE policy (`20261130120000`) | Implemented + preview OTA published (2026-11-30); migration apply and device QA pending |
+| L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, admin storage DELETE policy (`20261130120000`, applied 2026-11-30) | Implemented + preview OTA published (2026-11-30); policy applied and orphan removed; device QA pending |
+| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./features/library-ui-ux-bible-versioning/background-playback/) | Frame + plan proposed (2026-11-30); awaiting approval |
 
 ### Library direction
 
@@ -322,9 +324,10 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
   reader paths.
 - The original L-12.2 "app-wide UI/UX sweep" moves to a later phase so the
   Library experience can close with its own QA gate.
-- Library background playback (root player store + owner-aware foreground
-  service + live-priority arbitration) is proposed as a separate later
-  phase/triad, not part of L-12.2.
+- Library background playback (L-12.5 — root player provider + expo-audio
+  media session + live-priority hand-off) has its own
+  [`background-playback/`](./features/library-ui-ux-bible-versioning/background-playback/)
+  triad; frame and plan are proposed, not implemented.
 - The share-preview metadata fix is external (`v0-the-menorah.vercel.app`) and
   has no repo work in this phase.
 

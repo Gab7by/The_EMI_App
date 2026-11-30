@@ -62,9 +62,21 @@ work:
   deletes the saved reading position.
 - Migration `20261130120000_add_books_storage_delete_policy.sql` adds the
   admin-only `storage.objects` DELETE policy for `bucket_id = 'books'`,
-  mirroring the recordings policy. It has **not been applied** (the Supabase
-  MCP used previously is unavailable in this environment); the row delete
-  already works without it.
+  mirroring the recordings policy. It was applied to the live project on
+  2026-11-30; `pg_policies` shows `Admins can delete book files` (DELETE,
+  `{authenticated}`) alongside the existing read policy. The MCP recorded the
+  history row as version `20261130153912` with name
+  `add_books_storage_delete_policy`; the local file keeps its
+  `20261130120000` prefix, the same MCP-vs-filename pattern already present for
+  `20261122153000`. The SQL is idempotent (`drop policy if exists` + `create
+  policy`), so a later `db push` re-run is harmless; migration-history
+  reconciliation stays a Phase 13 item.
+- The single orphaned PDF left from the earlier upload
+  (`1795888629617_Murder_at_Cape_Three_Points_Darko_Dawson_mystery_3_Kwei_J_Qu.pdf`,
+  14,624,368 bytes) was removed through the Storage API from the Dashboard on
+  2026-11-30. `public.books` has 0 rows and `storage.objects` for the bucket now
+  holds only the 0-byte `.emptyFolderPlaceholder` the Dashboard creates. No SQL
+  table delete was used, so no physical file was orphaned.
 - Tests: `lib/books.test.ts` covers row-then-file order, no file removal when
   the row delete fails, and success when only storage cleanup fails.
 
@@ -75,7 +87,8 @@ work:
 | `npm run lint` | Pass — 0 errors, 32 warnings | 2026-11-30 |
 | `npx expo export --platform android` | Pass | 2026-11-30 |
 | Preview OTA | Android `63429cdf-deb7-4e55-be2a-f07290e1db15`; iOS `4f2c6a79-7838-485a-a4cd-dd3fea44b8c3`; commit `ba81dce` | 2026-11-30 |
-| Migration application | **Pending** — apply `20261130120000` before relying on PDF cleanup | — |
+| Migration application | Pass — `20261130153912` / `add_books_storage_delete_policy` in history; admin DELETE policy present | 2026-11-30 |
+| Orphan cleanup | Pass — `books` bucket has no PDFs; only the 0-byte `.emptyFolderPlaceholder` remains | 2026-11-30 |
 
 Manual QA: as admin, tap a book's trash action, confirm it disappears from the
 list and reopening it fails; cancel leaves it untouched; members/guests see no
