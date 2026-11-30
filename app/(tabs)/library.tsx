@@ -12,7 +12,8 @@ import { BibleReader } from '@/components/podcast/bibleReader'
 import { getTabBarBottomOffset, TAB_BAR_HEIGHT } from '@/constants/tabs'
 import { useRecordingPlayer } from '@/hooks/useRecordingPlayer'
 import { DEFAULT_BIBLE_TRANSLATION, type BibleTranslationId } from '@/lib/bible'
-import { getBooks } from '@/lib/books'
+import { deleteBook, getBooks } from '@/lib/books'
+import { removeReadingPosition } from '@/lib/book-reading-position'
 import { useJoinMenorah } from '@/lib/join-menorah'
 import {
     DEFAULT_LIBRARY_SECTION,
@@ -212,6 +213,36 @@ export default function LibraryScreen() {
         ])
         queryClient.invalidateQueries({ queryKey: ['books'] })
     }, [queryClient])
+
+    const handleDeleteBook = useCallback((book: Book) => {
+        Alert.alert(
+            'Delete book?',
+            `This removes “${book.name}” and its PDF for everyone. This cannot be undone.`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        if (!(await deleteBook(book))) {
+                            Alert.alert(
+                                'Could not delete book',
+                                'Check the admin delete policy and try again.'
+                            )
+                            return
+                        }
+
+                        if (openBookId === book.id) setOpenBookId(null)
+                        void removeReadingPosition(book.id)
+                        queryClient.setQueryData<Book[]>(['books'], (old = []) =>
+                            old.filter((item) => item.id !== book.id)
+                        )
+                        queryClient.invalidateQueries({ queryKey: ['books'] })
+                    },
+                },
+            ]
+        )
+    }, [openBookId, queryClient])
 
     const handlePublishToggle = useCallback(async (recording: Recording) => {
         const success = await toggleRecordingPublish(recording.id, recording.publish)
@@ -509,7 +540,7 @@ export default function LibraryScreen() {
                                         }
                                     >
                                         {books.map((book) => (
-                                            <BookRow key={book.id} book={book} onPress={handleOpenBook} />
+                                            <BookRow key={book.id} book={book} onPress={handleOpenBook} onDelete={isAdmin ? handleDeleteBook : undefined} />
                                         ))}
                                     </ScrollView>
                                 )}

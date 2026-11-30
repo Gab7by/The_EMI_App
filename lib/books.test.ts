@@ -1,15 +1,22 @@
 const mockCreateSignedUrl = jest.fn()
+const mockRemove = jest.fn()
+const mockDeleteEq = jest.fn()
+const mockDelete = jest.fn(() => ({ eq: mockDeleteEq }))
 
 jest.mock('@/lib/supabase', () => ({
     supabase: {
         storage: {
-            from: () => ({ createSignedUrl: mockCreateSignedUrl }),
+            from: () => ({
+                createSignedUrl: mockCreateSignedUrl,
+                remove: mockRemove,
+            }),
         },
-        from: jest.fn(),
+        from: () => ({ delete: mockDelete }),
     },
 }))
 
-import { getBookSignedUrl, invalidateBookSignedUrl } from './books'
+import { deleteBook, getBookSignedUrl, invalidateBookSignedUrl } from './books'
+import type { Book } from '@/types/book-types'
 
 const signedUrlResult = (url: string) => ({
     data: { signedUrl: url },
@@ -86,5 +93,51 @@ describe('getBookSignedUrl', () => {
 
         await expect(getBookSignedUrl('books/one.pdf')).rejects.toThrow('network down')
         await expect(getBookSignedUrl('books/one.pdf')).resolves.toBe('https://signed/one')
+    })
+})
+
+describe('deleteBook', () => {
+    const book: Book = {
+        id: 'book-1',
+        name: 'The Book',
+        category: null,
+        storage_path: '1700000000000_the-book.pdf',
+        size_bytes: 1024,
+        created_at: '2026-11-30T00:00:00Z',
+    }
+
+    beforeEach(() => {
+        mockDelete.mockClear()
+        mockDeleteEq.mockReset()
+        mockRemove.mockReset()
+    })
+
+    it('deletes the row, then the stored PDF', async () => {
+        mockDeleteEq.mockResolvedValue({ error: null })
+        mockRemove.mockResolvedValue({ error: null })
+
+        await expect(deleteBook(book)).resolves.toBe(true)
+
+        expect(mockDelete).toHaveBeenCalled()
+        expect(mockDeleteEq).toHaveBeenCalledWith('id', book.id)
+        expect(mockRemove).toHaveBeenCalledWith([book.storage_path])
+    })
+
+    it('keeps the file when the row delete fails', async () => {
+        mockDeleteEq.mockResolvedValue({ error: { message: 'permission denied' } })
+
+        await expect(deleteBook(book)).resolves.toBe(false)
+        expect(mockRemove).not.toHaveBeenCalled()
+    })
+
+    it('still succeeds when only the storage cleanup fails', async () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+        mockDeleteEq.mockResolvedValue({ error: null })
+        mockRemove.mockResolvedValue({ error: { message: 'no delete policy' } })
+
+        await expect(deleteBook(book)).resolves.toBe(true)
+        expect(warn).toHaveBeenCalled()
+
+        warn.mockRestore()
     })
 })

@@ -191,3 +191,35 @@ export const getBookSignedUrl = async (storagePath: string): Promise<string> => 
 export const invalidateBookSignedUrl = (storagePath: string): void => {
     signedUrlCache.delete(storagePath)
 }
+
+/**
+ * Deletes a book row and then its PDF. The row goes first, like recordings: if
+ * storage cleanup fails, the result is a private orphaned file rather than a
+ * book that still appears but cannot open.
+ */
+export const deleteBook = async (book: Book): Promise<boolean> => {
+    const { error } = await supabase
+        .from('books')
+        .delete()
+        .eq('id', book.id)
+
+    if (error) {
+        console.error('deleteBook error:', error.message)
+        return false
+    }
+
+    invalidateBookSignedUrl(book.storage_path)
+
+    const { error: storageError } = await supabase.storage
+        .from('books')
+        .remove([book.storage_path])
+
+    if (storageError) {
+        console.warn(
+            'Book row deleted but storage cleanup failed:',
+            storageError.message
+        )
+    }
+
+    return true
+}
