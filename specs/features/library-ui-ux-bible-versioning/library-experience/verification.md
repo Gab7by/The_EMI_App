@@ -91,7 +91,7 @@ work:
   feedback.
 - [ ] Books list opens; a PDF renders; a failed URL shows retry, not a spinner.
 - [ ] Reopening the same book is fast and does not download it again (open,
-  close, reopen with the network off).
+  close, reopen; it should render immediately rather than refetch).
 - [ ] Bible opens at the Bible home, not the last chapter.
 - [ ] Floating reading button changes translation and text size.
 - [ ] Copyright + `api.bible` link remain visible.
