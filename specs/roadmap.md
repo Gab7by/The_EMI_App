@@ -28,7 +28,7 @@ planned after it.
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
 | 11 | Library revamp | In progress (preview QA pending) | — |
-| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 done; L-12.2 implemented + PDF caching follow-up (preview QA pending) | — |
+| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 done; L-12.2 + PDF caching follow-up; L-12.3 reader implemented (preview QA pending) | — |
 | 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
 
@@ -289,7 +289,9 @@ preview QA pending. L-12.2 implemented and published to preview (2026-11-28;
 PDF caching follow-up 2026-11-30):
 section rail + morphing header, Books upload with the `books` bucket applied to
 the live project, Bible home + compact reader, pressed-feedback primitives;
-manual QA pending. Phase 11 preview QA remains an open gate.
+manual QA pending. L-12.3 reader implemented (2026-11-30): edge-to-edge
+horizontal paging, fading chrome, page jump, PDF contents, device-local resume;
+device sign-off and OTA pending. Phase 11 preview QA remains an open gate.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -306,6 +308,7 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
 |---|---|---|
 | L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy | Steps 1–3 implemented; preview QA pending |
 | L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./features/library-ui-ux-bible-versioning/library-experience/) | Implemented + preview OTA published (2026-11-28); PDF caching follow-up (2026-11-30); manual QA pending |
+| L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./features/library-ui-ux-bible-versioning/book-reader/) | Implemented (2026-11-30); local checks pass; device sign-off + OTA pending |
 
 ### Library direction
 
