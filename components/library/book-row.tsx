@@ -2,7 +2,7 @@ import { PressableScale } from "@/components/ui/pressable-scale"
 import { formatBytes } from "@/lib/books"
 import { formatRecordingDate } from "@/lib/formatters"
 import type { Book } from "@/types/book-types"
-import { ChevronRight, FileText, Trash2 } from "lucide-react-native"
+import { FileText, Trash2 } from "lucide-react-native"
 import { memo } from "react"
 import { Text, View } from "react-native"
 
@@ -41,14 +41,12 @@ function BookRow({ book, onPress, onDelete }: BookRowProps) {
           haptic="medium"
           accessibilityRole="button"
           accessibilityLabel={`Delete ${book.name}`}
-          className="mr-1 h-9 w-9 items-center justify-center rounded-full bg-[#5A2020]"
+          className="h-9 w-9 items-center justify-center rounded-full bg-[#5A2020]"
           hitSlop={8}
         >
           <Trash2 size={15} color="#FFB4A9" />
         </PressableScale>
       ) : null}
-
-      <ChevronRight size={18} color="#6B7A70" />
     </PressableScale>
   )
 }

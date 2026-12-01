@@ -75,13 +75,21 @@ export const UploadBookSheet = ({
     setError(null)
   }, [isUploading])
 
+  // A chosen PDF is enough to enable Upload. The name field is pre-filled from
+  // the filename; if it is empty (cleared, or the picker gave no useful name)
+  // the derived name stands in. Previously the button stayed in its dark
+  // disabled state when the field was empty even though a file was selected, so
+  // it never felt tappable.
+  const derivedName = pick ? bookNameFromFile(pick.name) : ""
+  const effectiveName = name.trim() || derivedName
+
   const handleUpload = useCallback(async () => {
     if (!pick || isUploading) return
 
     setIsUploading(true)
     setError(null)
 
-    const result = await uploadBook({ name, file: pick })
+    const result = await uploadBook({ name: effectiveName, file: pick })
 
     setIsUploading(false)
 
@@ -94,9 +102,11 @@ export const UploadBookSheet = ({
     hapticSuccess()
     onUploaded(result.book)
     onClose()
-  }, [isUploading, name, onClose, onUploaded, pick])
+  }, [effectiveName, isUploading, onClose, onUploaded, pick])
 
-  const canUpload = !!pick && !!name.trim() && !isUploading
+  // A chosen PDF is enough to enable Upload: the derived name above stands in
+  // when the field is empty.
+  const canUpload = !!pick && !!effectiveName && !isUploading
 
   return (
     <Sheet
@@ -213,23 +223,26 @@ export const UploadBookSheet = ({
           haptic="medium"
           accessibilityRole="button"
           accessibilityLabel="Upload book"
-          className={`flex-1 flex-row items-center justify-center rounded-[14px] px-4 py-3.5 ${
-            canUpload ? "bg-[#D7FF00]" : "bg-[#184832]"
+          className={`flex-1 flex-row items-center justify-center rounded-[14px] border px-4 py-3.5 ${
+            canUpload
+              ? "border-[#F2FFA6] bg-[#E4FF57]"
+              : "border-white/[0.08] bg-[#1B3B2A]"
           }`}
+          style={canUpload ? { elevation: 4 } : undefined}
         >
           {isUploading ? (
             <>
               <ActivityIndicator size="small" color="#143703" />
-              <Text className="ml-2 text-[13.5px] font-semibold text-[#143703]">
+              <Text className="ml-2 text-[13.5px] font-bold text-[#143703]">
                 Uploading…
               </Text>
             </>
           ) : (
             <>
-              <Upload size={16} color={canUpload ? "#143703" : "#8A9A90"} />
+              <Upload size={16} color={canUpload ? "#143703" : "#7E8F85"} />
               <Text
-                className={`ml-2 text-[13.5px] font-semibold ${
-                  canUpload ? "text-[#143703]" : "text-[#8A9A90]"
+                className={`ml-2 text-[13.5px] font-bold ${
+                  canUpload ? "text-[#143703]" : "text-[#7E8F85]"
                 }`}
               >
                 Upload
