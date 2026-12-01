@@ -167,14 +167,16 @@ members alike.
 - Fix: republished with `eas update --environment preview`, and confirmed the
   uploaded Hermes bundle contains only `the-menorah-cpsmzn2y.livekit.cloud`.
 - Standing rule: **always pass `--environment preview|production` to
-  `eas update`.** The local `.env` client URL is stale and must not be trusted
-  for a release.
+  `eas update`.** The local `.env` was aligned to the EAS `preview` value on
+  2026-12-01, but the flag is what guarantees a release matches the environment
+  the installed build was compiled with.
 - The broken update was superseded, not rolled back; nothing is partially
   published. Two earlier attempts of the fix failed at the EAS asset stage
   ("Asset processing timed out", `ECONNRESET`); the third succeeded.
 
 Device QA is still open: the manual matrix below has not been run on a device
-yet.
+yet. Confirmed on device 2026-12-01: after the corrected update, host and member
+rooms connect normally again (the endpoint fix).
 
 ## Rollback
 

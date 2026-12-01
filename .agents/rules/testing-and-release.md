@@ -144,9 +144,9 @@ it was performed.
   Without it, `EXPO_PUBLIC_*` values come from the local `.env` instead of the
   EAS environment the installed build was compiled with. On 2026-12-01 that
   shipped a bundle pointing at the wrong LiveKit project and broke every live
-  podcast connection until it was republished; the local
-  `EXPO_PUBLIC_LIVEKIT_URL` is still stale, so a release must never bundle from
-  `.env`.
+  podcast connection until it was republished. The local `.env` client URL was
+  aligned the same day, but the flag stays mandatory: only it guarantees the
+  values match the installed build.
 - After publishing, confirm the endpoint baked into the bundle:
   `grep -a -o "the-menorah-[a-z0-9]*\.livekit\.cloud" dist/_expo/static/js/android/*.hbc`.
 - Any native dependency, config plugin, permission, or native code change
