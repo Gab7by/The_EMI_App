@@ -6,8 +6,8 @@
   published to preview (2026-11-30; device design sign-off pending); L-12.4
   admin book delete implemented and published (2026-11-30; storage DELETE
   policy applied 2026-11-30 and the lone orphaned PDF removed; device QA
-  pending). L-12.5 background playback frame + plan proposed (2026-11-30;
-  awaiting approval).
+  pending). L-12.5 background playback implemented (`ec60201`, 2026-11-30;
+  local checks pass, device gates G1–G3 and the preview OTA pending).
 - **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 - **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
@@ -19,7 +19,7 @@
 | L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./library-experience/) | Implemented + preview OTA published (2026-11-28); PDF caching follow-up (2026-11-30); manual QA pending |
 | L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./book-reader/) | Implemented + preview OTA published (2026-11-30); device sign-off and manual QA pending |
 | L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, and admin storage DELETE policy (`20261130120000`, applied 2026-11-30) — mini feature recorded here | Implemented + preview OTA published (2026-11-30); policy applied and orphan cleaned up; device QA pending |
-| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./background-playback/) | Frame + plan proposed (2026-11-30); awaiting approval |
+| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./background-playback/) | Implemented (`ec60201`, 2026-11-30); local checks pass; device gates G1–G3 and preview OTA pending |
 
 ## Notes
 
@@ -32,8 +32,11 @@
 - The original L-12.2 "app-wide UI/UX sweep" is moved to a later phase; this
   phase now closes the Library experience first.
 - Library background playback is now L-12.5 with its own triad under
-  [`background-playback/`](./background-playback/); it is separate from L-12.2
-  and must be approved before implementation.
+  [`background-playback/`](./background-playback/); it is separate from L-12.2.
+  It was approved and implemented on 2026-11-30; the live hand-off only reads
+  live state, and no live-podcast file changed. Device QA and publication are
+  still open — see
+  [`background-playback/verification.md`](./background-playback/verification.md).
 - The share-preview metadata fix is external (`v0-the-menorah.vercel.app`) and
   has no repo work in this phase.
 - L-12.4 (2026-11-30): `deleteBook` removes the row, the cached signed link,

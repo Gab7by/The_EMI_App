@@ -1,6 +1,8 @@
 # Frame — Library Background Playback (L-12.5)
 
-**Status:** Proposed — awaiting approval (2026-11-30).
+**Status:** Approved (G0, 2026-11-30) — implemented in `ec60201`; device gates
+G1–G3 and the preview OTA (G4) pending. See
+[`verification.md`](./verification.md).
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning.
 **Parent feature:** [`library-experience/`](../library-experience/) (L-12.2).
 **Index:** [`../INDEX.md`](../INDEX.md)

@@ -1,6 +1,8 @@
 # Plan — Library Background Playback (L-12.5)
 
-**Status:** Proposed — awaiting approval (2026-11-30).
+**Status:** Approved (G0, 2026-11-30) — Steps 1–4 implemented in `ec60201`;
+Step 5 local checks pass, preview OTA pending G4. See
+[`verification.md`](./verification.md).
 **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning.
 **Frame:** [`frame.md`](./frame.md)
 
@@ -34,11 +36,13 @@ Rejected alternatives:
 
 ### Step 0 — Approval gate
 
-**Status:** Pending.
+**Status:** Approved 2026-11-30.
 
 No code until the frame, the plan, and the live-risk register are approved.
 
 ### Step 1 — Live arbitration helpers and tests
+
+**Status:** Implemented; 8 tests pass.
 
 **Goal:** make the live-priority rules pure, reviewable, and testable before any
 native player work.
@@ -64,6 +68,8 @@ native player work.
 **Rollback:** delete both files; nothing imports them yet.
 
 ### Step 2 — Root player provider
+
+**Status:** Implemented; G1 device smoke pending.
 
 **Goal:** one player for the app, independent of the Library screen's lifecycle.
 
@@ -111,6 +117,8 @@ returns to screen-local playback.
 
 ### Step 3 — Lock screen and background playback
 
+**Status:** Implemented; G2 device QA pending.
+
 **Goal:** audio survives the tab, the lock screen, and backgrounding, with
 working system controls.
 
@@ -145,6 +153,8 @@ hand-off is enabled, so any failure is isolated from live.
 the previous mode-only setup.
 
 ### Step 4 — Live-priority hand-off
+
+**Status:** Implemented; G3 live coexistence QA pending.
 
 **Goal:** live audio always wins, and the sermon never resumes on its own.
 
@@ -189,6 +199,9 @@ player returns to normal background playback. The app never depends on the
 hand-off for correctness of live itself.
 
 ### Step 5 — Checks, docs, and preview OTA
+
+**Status:** Local checks pass and [`verification.md`](./verification.md) is
+recorded; preview OTA awaits G4.
 
 **Work:**
 
