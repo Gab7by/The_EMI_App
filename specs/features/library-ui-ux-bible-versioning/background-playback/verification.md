@@ -139,6 +139,23 @@ All rows below require a preview build; none were run in this environment.
   the control surface while another tab is open.
 - Position is session-only by design; there is no persisted resume point.
 
+## Published update (2026-12-01)
+
+- Branch `preview`, platform **Android only** (per the standing instruction),
+  runtime version `0419f5fedc0eeac5af73b44e0fd74c530e35ed40`.
+- Update group `9e2bcda3-b5fd-4160-8a98-fe77632fb038`, Android update
+  `01a231d8-96cf-7930-8774-1368b72fb327`, commit `4eb4d0a`.
+- Message: "Library: remove feature-in-progress prompt; background sermon
+  playback with lock-screen controls".
+- Contents: L-12.5 background playback (`ec60201`), the L-7 recording filename
+  fix's client-visible effects (none; that fix is backend-only), and the removal
+  of the "Feature In Progress / Continue to Test" prompt (`4eb4d0a`).
+- The first publish attempt failed during the fingerprint upload
+  (`ECONNRESET`, then "At least one update group must be specified"); the retry
+  published normally. Nothing was partially published.
+- Device QA is still open: the manual matrix below has not been run on a device
+  yet.
+
 ## Rollback
 
 Revert `ec60201` and this documentation commit. The Library returns to
@@ -149,9 +166,10 @@ or published update is involved.
 
 1. `npm run typecheck && npm test -- --runInBand && npm run lint`.
 2. `npx expo export --platform android`.
-3. Publish after G4 approval:
-   `eas update --branch preview --platform android` and
-   `eas update --branch preview --platform ios`; record the update group IDs,
-   runtime versions, and commit here.
+3. Publish: **Android is published** (branch `preview`, 2026-12-01, group
+   `9e2bcda3…`). iOS is deliberately not published — the standing instruction
+   is Android-only until told otherwise; publish `--platform ios` only on an
+   explicit request. Record every new group ID, runtime version, and commit
+   here.
 4. Run the manual QA matrix above on a preview build with a real member, host,
    and guest account.

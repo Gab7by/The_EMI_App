@@ -6,8 +6,11 @@
   published to preview (2026-11-30; device design sign-off pending); L-12.4
   admin book delete implemented and published (2026-11-30; storage DELETE
   policy applied 2026-11-30 and the lone orphaned PDF removed; device QA
-  pending). L-12.5 background playback implemented (`ec60201`, 2026-11-30;
-  local checks pass, device gates G1–G3 and the preview OTA pending).
+  pending). L-12.5 background playback implemented (`ec60201`, 2026-11-30) and
+  published to preview on Android (2026-12-01, group
+  `9e2bcda3-b5fd-4160-8a98-fe77632fb038`, runtime `0419f5fe…`); device gates
+  G1–G3 pending. The same update removed the "Feature In Progress" prompt that
+  used to appear before the recordings list (`4eb4d0a`, 2026-12-01).
 - **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 - **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
@@ -19,7 +22,7 @@
 | L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./library-experience/) | Implemented + preview OTA published (2026-11-28); PDF caching follow-up (2026-11-30); manual QA pending |
 | L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./book-reader/) | Implemented + preview OTA published (2026-11-30); device sign-off and manual QA pending |
 | L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, and admin storage DELETE policy (`20261130120000`, applied 2026-11-30) — mini feature recorded here | Implemented + preview OTA published (2026-11-30); policy applied and orphan cleaned up; device QA pending |
-| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./background-playback/) | Implemented (`ec60201`, 2026-11-30); local checks pass; device gates G1–G3 and preview OTA pending |
+| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./background-playback/) | Implemented (`ec60201`, 2026-11-30); published to preview on Android 2026-12-01 (group `9e2bcda3…`); device gates G1–G3 pending |
 
 ## Notes
 
@@ -37,6 +40,11 @@
   live state, and no live-podcast file changed. Device QA and publication are
   still open — see
   [`background-playback/verification.md`](./background-playback/verification.md).
+- L-12.5 also removed the outdated "Feature In Progress / Continue to Test"
+  prompt that covered the recordings list for members and guests (commit
+  `4eb4d0a`, 2026-12-01). The list now renders immediately; nothing about
+  access changed (guests still get the join prompt, members still see published
+  recordings only).
 - The share-preview metadata fix is external (`v0-the-menorah.vercel.app`) and
   has no repo work in this phase.
 - L-12.4 (2026-11-30): `deleteBook` removes the row, the cached signed link,
