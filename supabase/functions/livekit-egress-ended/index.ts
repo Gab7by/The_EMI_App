@@ -66,6 +66,34 @@ const egressSeconds = (value: unknown): number | null => {
   return Number.isFinite(nanos) && nanos > 0 ? nanos / NANOS_PER_SECOND : null
 }
 
+/**
+ * The actual stored filename, as LiveKit reports it after finalization.
+ *
+ * The configured `filepath` is not authoritative: egress appends the
+ * container extension, so `<ts>.m4a` was written as `<ts>.m4a.mp4` and the
+ * signed-URL path in the database no longer existed. `fileResults` is the
+ * source of truth; `file` is the deprecated single-result field kept for
+ * older webhook payloads.
+ */
+const resultFilename = (egressInfo: Record<string, unknown>): string | null => {
+  const results = egressInfo.fileResults
+  if (Array.isArray(results)) {
+    for (const result of results) {
+      if (!result || typeof result !== 'object') continue
+      const filename = (result as Record<string, unknown>).filename
+      if (typeof filename === 'string' && filename.length > 0) return filename
+    }
+  }
+
+  const legacy = egressInfo.file
+  if (legacy && typeof legacy === 'object') {
+    const filename = (legacy as Record<string, unknown>).filename
+    if (typeof filename === 'string' && filename.length > 0) return filename
+  }
+
+  return null
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -141,6 +169,14 @@ serve(async (req) => {
             : now,
       }
 
+      // Make the database path match the object egress actually wrote.
+      // Without this, playback signs a nonexistent key (the old `.m4a` vs
+      // `.m4a.mp4` mismatch) and the recording never loads.
+      const actualFilePath = resultFilename(egressInfo)
+      if (actualFilePath) {
+        updatePayload.file_path = actualFilePath
+      }
+
       // `duration_seconds` is a Postgres integer: an implausible value must not
       // be written, or the UPDATE fails and rotation below never runs. Leave it
       // null (honest unknown) instead.
@@ -183,7 +219,11 @@ serve(async (req) => {
             .limit(1)
 
           const nextPartNumber = (parts?.[0]?.part_number ?? 0) + 1
-          const filePath = `${live.id}/${Date.now()}.m4a`
+          // Same extensionless base as the initial egress: LiveKit appends
+          // `.mp4` for EncodedFileType.MP4, and the ended webhook stores the
+          // final filename.
+          const fileBase = `${live.id}/${Date.now()}`
+          const filePath = `${fileBase}.mp4`
           const roomName = String(egressInfo.roomName ?? live.livekit_room_name ?? '')
 
           const egressClient = new EgressClient(
@@ -197,7 +237,7 @@ serve(async (req) => {
             {
               file: new EncodedFileOutput({
                 fileType: EncodedFileType.MP4,
-                filepath: filePath,
+                filepath: fileBase,
                 output: {
                   case: 's3',
                   value: {

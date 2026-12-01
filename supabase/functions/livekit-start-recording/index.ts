@@ -78,10 +78,13 @@ serve(async (req) => {
             Deno.env.get('LIVEKIT_API_SECRET')!
         )
 
-        // Unique filename per recording — AAC audio in an MP4 container (≈ .m4a)
-        // so iOS AVFoundation reports an exact duration and the player can be
-        // authoritative; MP4 is a container and valid for audio-only AAC.
-        const filePath = `${podcastId}/${Date.now()}.m4a`
+        // LiveKit appends the container extension for the chosen file type
+        // (`.mp4` for EncodedFileType.MP4). Give it an extensionless base so
+        // the stored path is exactly `<base>.mp4`; the old `<base>.m4a`
+        // filepath became `<base>.m4a.mp4` on disk and every playback attempt
+        // signed a path that did not exist.
+        const fileBase = `${podcastId}/${Date.now()}`
+        const filePath = `${fileBase}.mp4`
 
         // Room composite egress — records ALL audio from everyone in the room
         // audio_only: true — no video processing, lighter and faster
@@ -90,9 +93,9 @@ serve(async (req) => {
             {
                 file: new EncodedFileOutput({
                     fileType: EncodedFileType.MP4,
-                    // MP4 is the container LiveKit writes for AAC audio (≈ .m4a audio-only);
+                    // MP4 is the container LiveKit writes for AAC audio (audio-only);
                     // no video overhead because audioOnly: true
-                    filepath: filePath,
+                    filepath: fileBase,
                     output: {
                         case: 's3',
                         value: {

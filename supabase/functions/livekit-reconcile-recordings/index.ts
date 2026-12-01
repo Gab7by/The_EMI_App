@@ -99,7 +99,10 @@ serve(async (req) => {
 
     // 1) Map LiveKit egress state (id -> {status, endedAt}).
     const egresses = await egressClient.listEgress()
-    const egressInfoByEgressId = new Map<string, { status: number; endedAt: number | null }>()
+    const egressInfoByEgressId = new Map<
+      string,
+      { status: number; endedAt: number | null; filename: string | null }
+    >()
     for (const egress of egresses) {
       if (!egress.egressId) continue
       // EgressInfo timestamps are nanoseconds. The finalization below converts
@@ -110,12 +113,21 @@ serve(async (req) => {
         endedAt === undefined || endedAt === null
           ? null
           : Number(endedAt) / NANOS_PER_SECOND
+      // The configured filepath is not what egress writes: it appends the
+      // container extension (`.mp4` for MP4), so the finalized filename is
+      // the only path the app can sign. `file` is the deprecated single-file
+      // result kept for older SDK payloads.
+      const filename =
+        egress.fileResults?.find((result) => Boolean(result.filename))?.filename ??
+        egress.file?.filename ??
+        null
       egressInfoByEgressId.set(egress.egressId, {
         status: egress.status,
         endedAt:
           endedAtSeconds !== null && Number.isFinite(endedAtSeconds) && endedAtSeconds > 0
             ? endedAtSeconds
             : null,
+        filename: filename || null,
       })
     }
 
@@ -142,6 +154,12 @@ serve(async (req) => {
 
       const updatePayload: Record<string, unknown> = {
         status: egressInfo.status >= 4 ? 'failed' : 'completed',
+      }
+
+      // The object name egress actually wrote wins over the configured
+      // filepath (LiveKit appends the container extension).
+      if (egressInfo.filename) {
+        updatePayload.file_path = egressInfo.filename
       }
 
       // Only LiveKit's own end timestamp is authoritative. Without it we cannot
