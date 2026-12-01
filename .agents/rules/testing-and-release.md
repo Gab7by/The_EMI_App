@@ -140,6 +140,15 @@ it was performed.
 - `runtimeVersion` uses the fingerprint policy.
 - OTA is only for JavaScript and asset changes compatible with the current
   fingerprint.
+- **Always pass `--environment` (`preview` / `production`) to `eas update`.**
+  Without it, `EXPO_PUBLIC_*` values come from the local `.env` instead of the
+  EAS environment the installed build was compiled with. On 2026-12-01 that
+  shipped a bundle pointing at the wrong LiveKit project and broke every live
+  podcast connection until it was republished; the local
+  `EXPO_PUBLIC_LIVEKIT_URL` is still stale, so a release must never bundle from
+  `.env`.
+- After publishing, confirm the endpoint baked into the bundle:
+  `grep -a -o "the-menorah-[a-z0-9]*\.livekit\.cloud" dist/_expo/static/js/android/*.hbc`.
 - Any native dependency, config plugin, permission, or native code change
   requires a new build.
 - Test the production channel after a build, not only the development client.

@@ -7,10 +7,13 @@
   admin book delete implemented and published (2026-11-30; storage DELETE
   policy applied 2026-11-30 and the lone orphaned PDF removed; device QA
   pending). L-12.5 background playback implemented (`ec60201`, 2026-11-30) and
-  published to preview on Android (2026-12-01, group
-  `9e2bcda3-b5fd-4160-8a98-fe77632fb038`, runtime `0419f5fe…`); device gates
-  G1–G3 pending. The same update removed the "Feature In Progress" prompt that
-  used to appear before the recordings list (`4eb4d0a`, 2026-12-01).
+  published to preview on Android (2026-12-01, current group
+  `1ac5e4b6-a4b0-4d68-8554-2812259c60f4`, runtime `0419f5fe…`; the first
+  update that day, `9e2bcda3…`, was superseded after it shipped a stale
+  LiveKit endpoint and broke live connections); device gates G1–G3 pending. The
+  same update line removed the "Feature In Progress" prompt that used to appear
+  before the recordings list, fixed the book-upload button, and removed the book
+  row chevron (`4eb4d0a`, `82998b2`, 2026-12-01).
 - **Phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 - **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
@@ -22,7 +25,7 @@
 | L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./library-experience/) | Implemented + preview OTA published (2026-11-28); PDF caching follow-up (2026-11-30); manual QA pending |
 | L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./book-reader/) | Implemented + preview OTA published (2026-11-30); device sign-off and manual QA pending |
 | L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, and admin storage DELETE policy (`20261130120000`, applied 2026-11-30) — mini feature recorded here | Implemented + preview OTA published (2026-11-30); policy applied and orphan cleaned up; device QA pending |
-| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./background-playback/) | Implemented (`ec60201`, 2026-11-30); published to preview on Android 2026-12-01 (group `9e2bcda3…`); device gates G1–G3 pending |
+| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./background-playback/) | Implemented (`ec60201`, 2026-11-30); published to preview on Android 2026-12-01 (group `1ac5e4b6…`, after `9e2bcda3…` was superseded for a stale LiveKit endpoint); device gates G1–G3 pending |
 
 ## Notes
 
@@ -44,7 +47,9 @@
   prompt that covered the recordings list for members and guests (commit
   `4eb4d0a`, 2026-12-01). The list now renders immediately; nothing about
   access changed (guests still get the join prompt, members still see published
-  recordings only).
+  recordings only). The same update fixed the book-upload button (enabled as
+  soon as a PDF is chosen) and removed the book row chevron that crowded long
+  filenames (`82998b2`).
 - The share-preview metadata fix is external (`v0-the-menorah.vercel.app`) and
   has no repo work in this phase.
 - L-12.4 (2026-11-30): `deleteBook` removes the row, the cached signed link,

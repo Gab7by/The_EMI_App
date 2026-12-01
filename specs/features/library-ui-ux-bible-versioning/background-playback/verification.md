@@ -143,18 +143,38 @@ All rows below require a preview build; none were run in this environment.
 
 - Branch `preview`, platform **Android only** (per the standing instruction),
   runtime version `0419f5fedc0eeac5af73b44e0fd74c530e35ed40`.
-- Update group `9e2bcda3-b5fd-4160-8a98-fe77632fb038`, Android update
-  `01a231d8-96cf-7930-8774-1368b72fb327`, commit `4eb4d0a`.
-- Message: "Library: remove feature-in-progress prompt; background sermon
-  playback with lock-screen controls".
-- Contents: L-12.5 background playback (`ec60201`), the L-7 recording filename
-  fix's client-visible effects (none; that fix is backend-only), and the removal
-  of the "Feature In Progress / Continue to Test" prompt (`4eb4d0a`).
-- The first publish attempt failed during the fingerprint upload
-  (`ECONNRESET`, then "At least one update group must be specified"); the retry
-  published normally. Nothing was partially published.
-- Device QA is still open: the manual matrix below has not been run on a device
-  yet.
+- **Current update:** group `1ac5e4b6-a4b0-4d68-8554-2812259c60f4`, Android
+  update `01a2325c-3d2b-7fb9-929e-b621bb124e68`, commit `82998b2`.
+- Contents: L-12.5 background playback (`ec60201`), removal of the
+  "Feature In Progress / Continue to Test" prompt (`4eb4d0a`), the book-upload
+  button fix and book-row chevron removal (`82998b2`), and a corrected LiveKit
+  endpoint (see below).
+
+### Endpoint regression and fix
+
+The first update today (group `9e2bcda3-b5fd-4160-8a98-fe77632fb038`) broke live
+podcasts: every room showed the connecting overlay forever, for hosts and
+members alike.
+
+- Cause: `eas update` was run without `--environment`, so `EXPO_PUBLIC_*` came
+  from the local `.env`, whose `EXPO_PUBLIC_LIVEKIT_URL` points at
+  `the-menorah-6lo4kzkf.livekit.cloud`. The installed preview build was compiled
+  with the EAS `preview` environment, whose value is
+  `the-menorah-cpsmzn2y.livekit.cloud`. The backend still issued valid tokens
+  (`livekit-token` returned 200 throughout — verified in the project logs), but
+  the client connected to the wrong LiveKit project, so the room never
+  established and the token/connect error was swallowed into the overlay.
+- Fix: republished with `eas update --environment preview`, and confirmed the
+  uploaded Hermes bundle contains only `the-menorah-cpsmzn2y.livekit.cloud`.
+- Standing rule: **always pass `--environment preview|production` to
+  `eas update`.** The local `.env` client URL is stale and must not be trusted
+  for a release.
+- The broken update was superseded, not rolled back; nothing is partially
+  published. Two earlier attempts of the fix failed at the EAS asset stage
+  ("Asset processing timed out", `ECONNRESET`); the third succeeded.
+
+Device QA is still open: the manual matrix below has not been run on a device
+yet.
 
 ## Rollback
 
