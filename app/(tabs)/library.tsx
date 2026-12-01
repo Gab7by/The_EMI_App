@@ -30,7 +30,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { AlertCircle, BookOpen, Plus, Upload } from 'lucide-react-native'
 import { useCallback, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Modal, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const USER_PAGE_SIZE = 15
@@ -61,7 +61,6 @@ export default function LibraryScreen() {
     const insets = useSafeAreaInsets()
     const queryClient = useQueryClient()
 
-    const [showDisclaimer, setShowDisclaimer] = useState(!isAdmin)
     const [section, setSection] = useState<LibrarySection>(DEFAULT_LIBRARY_SECTION)
     const [previousSection, setPreviousSection] = useState<LibrarySection>(DEFAULT_LIBRARY_SECTION)
     const [searchQuery, setSearchQuery] = useState('')
@@ -251,10 +250,6 @@ export default function LibraryScreen() {
         ])
     }, [currentRecording?.id, handleStop, queryClient])
 
-    const handleAcceptDisclaimer = useCallback(() => {
-        setShowDisclaimer(false)
-    }, [])
-
     const handleLoadMore = useCallback(async () => {
         if (isLoadingMore) return
         setIsLoadingMore(true)
@@ -274,8 +269,7 @@ export default function LibraryScreen() {
         }
     }, [isAdmin, isLoadingMore, queryClient, visibleCount])
 
-    const visibleRecordings = showDisclaimer ? [] : filteredRecordings
-    const hasMore = visibleRecordings.length >= visibleCount
+    const hasMore = filteredRecordings.length >= visibleCount
     // The database value wins; otherwise Android's player duration is trusted
     // (ExoPlayer parses Ogg correctly) and iOS only for Apple-native formats.
     // Unknown resolves to null, which the player renders as —:— and disables
@@ -360,7 +354,7 @@ export default function LibraryScreen() {
                                             <Text className="text-[12.5px] font-semibold text-[#143703]">Try again</Text>
                                         </PressableScale>
                                     </View>
-                                ) : visibleRecordings.length === 0 ? (
+                                ) : filteredRecordings.length === 0 ? (
                                     <View className="flex-1 items-center justify-center px-8 pb-10">
                                         <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-white/[0.06]">
                                             <MaterialCommunityIcons name="waveform" size={28} color="#8FA396" />
@@ -386,7 +380,7 @@ export default function LibraryScreen() {
                                             />
                                         }
                                     >
-                                        {visibleRecordings.map((recording, index) => (
+                                        {filteredRecordings.map((recording, index) => (
                                             <RecordingItem
                                                 key={recording.id}
                                                 recording={recording}
@@ -532,47 +526,6 @@ export default function LibraryScreen() {
                         ) : null}
                     </View>
                 </View>
-
-                {/* Disclaimer Modal for members */}
-                <Modal
-                    visible={showDisclaimer}
-                    transparent
-                    animationType="fade"
-                    onRequestClose={handleAcceptDisclaimer}
-                    statusBarTranslucent
-                >
-                    <View className="flex-1 items-center justify-center px-6">
-                        <View className="w-full max-w-[340px] rounded-[24px] border border-[#D7FF00]/20 bg-[#0E2B08] px-6 py-8">
-                            <View className="h-[64px] w-[64px] items-center justify-center rounded-full bg-[#D7FF00]/15 mx-auto mb-5">
-                                <MaterialCommunityIcons
-                                    name="information-outline"
-                                    size={32}
-                                    color="#D7FF00"
-                                />
-                            </View>
-
-                            <Text className="text-[18px] font-bold text-[#F4F5F0] text-center mb-3">
-                                Feature In Progress
-                            </Text>
-
-                            <Text className="text-[13px] leading-6 text-[#B7C0BC] text-center mb-6">
-                                The recordings feature is still under development. Some recordings may not play correctly or may have limited functionality. If you would like to test it out, feel free to proceed.
-                            </Text>
-
-                            <PressableScale
-                                onPress={handleAcceptDisclaimer}
-                                haptic="medium"
-                                accessibilityRole="button"
-                                accessibilityLabel="Continue to test recordings"
-                                className="items-center rounded-[16px] bg-[#D7FF00] px-4 py-3.5"
-                            >
-                                <Text className="text-[14px] font-semibold text-[#143703]">
-                                    Continue to Test
-                                </Text>
-                            </PressableScale>
-                        </View>
-                    </View>
-                </Modal>
 
                 {section === 'bible' ? (
                     <BibleReader
