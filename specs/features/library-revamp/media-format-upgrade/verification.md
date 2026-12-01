@@ -1,12 +1,15 @@
 # Verification — Media Format Upgrade (L-7)
 
-**Status:** In progress — Steps 1–3 shipped and deployed (2026-11-27); Step 4 confirmed against the client helpers/tests; manual QA deferred to the single preview build; sign-off pending.
+**Status:** In progress — Steps 1–4 shipped (2026-11-27); Step 5 (egress
+filename fix + 3-row data heal) shipped and deployed 2026-12-01. Manual QA
+deferred to the single preview build; sign-off pending.
 **Roadmap phase:** Phase 11 — Library Revamp (L-7)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
-Implementation is step-gated. Steps 1–3 are implemented and shipped; Step 4 was
-confirmed against the existing client surface with no behaviour change required.
-The manual matrix is completed once on the single preview build before L-7 closes.
+Implementation is step-gated. Steps 1–5 are implemented and shipped. Step 5
+fixed a real playback outage: the egress filepath and the stored `file_path`
+disagreed on the extension, so every AAC recording failed to sign. The manual
+matrix is completed once on the single preview build before L-7 closes.
 
 ## Automated Checks
 
@@ -16,7 +19,7 @@ Run after **every** step; record the result.
 |---|---|---|
 | TypeScript | `npx tsc --noEmit` | ✅ clean (app graph; Deno functions not in scope) |
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
-| Unit tests | `npm test` | ✅ 63/63 pass (6 suites) |
+| Unit tests | `npm test` | ✅ 119/119 pass (12 suites) |
 | Deno syntax | `npx esbuild <fn>/index.ts --loader:.ts=ts` | ✅ reconcile parses after Step 3 |
 
 Backend step note: the Deno edge functions are not part of the Jest/TS app
@@ -31,6 +34,7 @@ and the live deploys recorded below.
 | 2 | Backend egress: OGG → AAC (MP4 container) in `livekit-egress-ended` + `livekit-start-recording`; filename → `.m4a`; rotation egress gets AAC too | ✅ tsc ✅ lint ✅ test ✅ parse | `05c07a7` | 2026-11-27 |
 | 3 | Duration-heal guards per format: per-format byte-rate floor (AAC ≈ 16,000 B/s at 128 kbps; legacy Ogg/Opus keeps 4,000 B/s) | ✅ tsc ✅ lint ✅ test ✅ parse | `daf8907` | 2026-11-27 |
 | 4 | Client trust matrix for AAC: no code change needed; existing helpers/tests already accept AAC paths | ✅ tsc ✅ lint ✅ test | — | 2026-11-27 |
+| 5 | Egress filename fix: extensionless filepath (`<ts>.mp4`), finalize/reconcile store LiveKit's reported filename; 3 legacy `.m4a` rows healed to `.m4a.mp4` | ✅ tsc ✅ lint ✅ test (119/119) ✅ deploy v19/v5/v15 | `197e3fd` | 2026-12-01 |
 
 ## Step 2 — Backend egress: Ogg → AAC (MP4 container) (2026-11-27)
 
@@ -80,13 +84,80 @@ Confirmed against `lib/recording-playback.ts` and
 
 No behaviour change was required — the existing helpers already cover AAC.
 
+## Step 5 — Egress filename mismatch: `.m4a` vs `.m4a.mp4` (2026-12-01)
+
+**Symptom:** the two most recent (AAC) recordings loaded indefinitely and never
+started. Tapping a legacy Ogg afterwards appeared to "fix" them: it showed a
+pause state because the library fell back to the Ogg that was still playing.
+
+**Root cause (confirmed in the live project):** `EncodedFileType.MP4` makes
+egress append `.mp4` to the configured filepath. The backend configured
+`<ts>.m4a`, so Storage holds `<ts>.m4a.mp4`, while `podcast_recordings.file_path`
+stored `<ts>.m4a`. `getRecordingSignedUrl()` therefore signed a key that does not
+exist, returned `null`, and `player.replace()` was never reached. Every older row
+is `.ogg`, where configured name and object name agree — which is why only the
+two new recordings failed.
+
+**Data heal (applied once, 3 rows, guarded by object existence):**
+
+| Recording | Old `file_path` | New `file_path` |
+|---|---|---|
+| `304e0a0c-1d08-4d09-9084-fd7c5f75249a` (2026-11-30) | `f4041e87…/1796079503861.m4a` | `…1796079503861.m4a.mp4` |
+| `4703e58a-75c9-45a5-8c14-4bf6bc98b1df` (2026-11-29) | `b94f192c…/1795983178496.m4a` | `…1795983178496.m4a.mp4` |
+| `6a0d226f-d217-43e1-a5f9-b160774e1540` (2026-11-28, unpublished) | `07c7e96d…/1795867250118.m4a` | `…1795867250118.m4a.mp4` |
+
+The UPDATE only ran where the object was missing under the old name and present
+under the new one; it returned the three rows above. Post-heal check: **0** rows
+remain whose `file_path` has no matching storage object among `.m4a` paths.
+
+**Code fix (commit `197e3fd`):**
+
+- `livekit-start-recording`: the egress filepath is now extensionless
+  (`<podcastId>/<ts>`); the inserted row stores `<ts>.mp4`.
+- `livekit-egress-ended`: `resultFilename()` reads the authoritative filename
+  from `fileResults[].filename` (legacy `file.filename` fallback) and writes it
+  to `file_path` at finalization; the rotation egress uses the same extensionless
+  base.
+- `livekit-reconcile-recordings`: the egress map carries the final filename, and
+  rows finalized by the reconciler overwrite `file_path` with it. Finalization
+  paths remain idempotent (`status = 'recording'` guard).
+
+**Checks:** `npm run typecheck` clean; `npm test` 119/119 in 12 suites;
+`npm run lint` 0 errors / 32 pre-existing warnings.
+
+**Deployed and verified** (source re-read from the deployed function):
+
+| Function | Version | `verify_jwt` | Marker check |
+|---|---|---|---|
+| `livekit-start-recording` | 19 (was 17) | `true` | `filepath: fileBase`, `file_path: filePath` ✅ |
+| `livekit-egress-ended` | 5 (was 3) | `false` | `resultFilename`, `fileResults`, `file_path = actualFilePath` ✅ |
+| `livekit-reconcile-recordings` | 15 (was 13) | `false` | `fileResults?.find`, `file_path = egressInfo.filename` ✅ |
+
+**Not run:** the reconciler was not invoked after deploy. It would backfill
+`duration_seconds` on 80 completed rows, which is a separate data write and needs
+its own approval.
+
+**Remaining QA:** device test of the two healed recordings (Android) — first play
+streams; the background cache should then make replays local. If an MP4 is not
+fast-start, first playback may still buffer; that would be a separate finding,
+not this path bug.
+
+**Separate pre-existing issue (not fixed, out of scope):** 9 `.ogg` rows (5 of
+them `publish = true`) point at storage objects that no longer exist — e.g.
+`fc6935b6…/1778866696179.ogg` while the folder holds `1778864828517.ogg` only.
+These recordings cannot play for the same reason (signing fails), but they were
+not part of L-7 and removing or re-pointing rows needs explicit approval.
+
 ## Deployment Record
 
 | Function | Version | `verify_jwt` | Byte check vs. local file |
 |---|---|---|---|
-| `livekit-start-recording` | 17 | `true` | ✅ deployed Step 2 (typed upload) |
-| `livekit-egress-ended` | 3 | `false` | ✅ deployed Step 2 (typed upload) |
-| `livekit-reconcile-recordings` | 13 | `false` | ✅ deployed Step 3 (typed upload) |
+| `livekit-start-recording` | 19 | `true` | ✅ deployed Step 5 (typed upload, extensionless base) |
+| `livekit-egress-ended` | 5 | `false` | ✅ deployed Step 5 (typed upload, filename from `fileResults`) |
+| `livekit-reconcile-recordings` | 15 | `false` | ✅ deployed Step 5 (typed upload, filename from `fileResults`) |
+
+Superseded: `livekit-start-recording` 17, `livekit-egress-ended` 3,
+`livekit-reconcile-recordings` 13 (Steps 2–3, `.m4a` filepath).
 
 ## Manual QA Matrix (deferred to the single preview build)
 

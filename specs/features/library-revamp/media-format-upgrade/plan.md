@@ -20,9 +20,12 @@ egress `EncodedFileType` enum is `DEFAULT_FILETYPE(0) | MP4(1) | OGG(2) | MP3(3)
 — **there is no `AAC` member**. AAC audio is selected through codec settings
 (`EncodingOptions.audioCodec = AudioCodec.AAC`, `audioBitrate: 128`, shown in the
 LiveKit egress docs for composite egress), and realtime/WebRTC audio is stored as
-Ogg/Opus. The L-7 file output is therefore expected to be an MP4 container holding
-AAC audio (file type `MP4`), with the output filename using the audio-Media
-extension `.m4a` (Apple-native audio-only MP4) or `.mp4`.
+Ogg/Opus. The L-7 file output is therefore an MP4 container holding AAC audio
+(file type `MP4`). **Correction (2026-12-01):** egress appends the container
+extension itself, so a `.m4a` filepath was written as `<ts>.m4a.mp4` while
+`file_path` stored `<ts>.m4a` — playback then signed a key that did not exist.
+The filepath is now extensionless (`<ts>.mp4`), and finalization stores the
+filename LiveKit reports.
 
 **Rejected alternative:** add a native decoder (ffmpeg/VLC) client-side to read
 Ogg/Opus. Needs explicit approval + new build; does not fix the server-side

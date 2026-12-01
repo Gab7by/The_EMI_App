@@ -36,9 +36,12 @@ can honestly be authoritative.
 
 When L-7 is done:
 
-- New recordings egress as AAC (LiveKit `EncodedFileType.AAC`) into `.m4a`
-  objects under the same private `recordings` bucket layout
-  (`<live-podcast-id>/<timestamp>.m4a`).
+- New recordings egress as AAC audio in an MP4 container
+  (`EncodedFileType.MP4` + `AudioCodec.AAC`) under the same private `recordings`
+  bucket layout. Egress appends the container extension itself, so the stored
+  object is `<live-podcast-id>/<timestamp>.mp4`. (Verified 2026-12-01: the
+  original `<timestamp>.m4a` filepath was actually written as
+  `<timestamp>.m4a.mp4`, which broke playback — see `verification.md`.)
 - On iOS, an AAC recording loads with the player as the trusted duration source;
   on Android, the player is trusted for AAC too. The database value remains the
   fallback / display value, exactly as L-4 designed.
@@ -49,7 +52,8 @@ When L-7 is done:
 ## Scope
 
 - `supabase/functions/livekit-egress-ended/index.ts`: egress output file type
-  OGG → AAC; output filename/extension `.ogg` → `.m4a`.
+  OGG → MP4/AAC. The filepath is extensionless; egress writes `<ts>.mp4`, and
+  finalization stores the filename LiveKit reports in `fileResults`.
 - `supabase/functions/livekit-stop-recording/index.ts`: any filename or status
   assumptions that assume `.ogg`.
 - Duration-heal guards: re-derive the file-size plausibility check for AAC byte

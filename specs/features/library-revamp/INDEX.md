@@ -16,7 +16,7 @@
 | L-4 | Library playback reliability — client-only player hardening: trusted duration + `—:—` unknown state, seek clamping, tap/drag-to-seek, metadata follows playback, cache/download integrity, save-to-device. Steps 1–6b implemented; **Step 7 = preview-build QA, pending** — [`playback-reliability/`](./playback-reliability/) | Implemented (2026-11-26); QA pending |
 | L-5 | Additional features | Planned (later; out of scope for now) |
 | L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard (3 h + slack) and file-size guard (≥ 4,000 B/s) so a healed value is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h egress cap; 79 rows stay honest `null`. Triad: [`recording-finalization/`](./recording-finalization/) | Implemented (2026-11-27); deploy + live-cap QA pending |
-| L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` so iOS gets an exact timeline and the seek/duration hacks can go; steps 1–3 shipped and deployed (AAC egress + per-format heal guard), Step 4 confirmed, QA pending on the preview build | Implemented (2026-11-27); QA pending |
+| L-7 | Media format upgrade — Ogg/Opus → AAC in an MP4 container so iOS gets an exact timeline and the seek/duration hacks can go; steps 1–5 shipped and deployed (AAC egress, per-format heal guard, client trust matrix confirmed, and the egress filename fix: extensionless filepath + `file_path` from LiveKit's reported filename, with 3 legacy `.m4a` rows healed to `.m4a.mp4`), QA pending on the preview build | Implemented (2026-11-27, filename fix 2026-12-01); QA pending |
 
 ## Notes
 
