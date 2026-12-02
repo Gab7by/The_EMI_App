@@ -1,10 +1,12 @@
 import {
+    clampScrubSeekTarget,
     clampSeekTarget,
     formatPlaybackDuration,
     isAppleNativeAudioPath,
     isUsableDuration,
     playbackProgress,
     resolveTrustedDuration,
+    SCRUB_END_GUARD_SECONDS,
     seekTargetFromRatio,
     UNKNOWN_DURATION_LABEL,
 } from './recording-playback'
@@ -176,6 +178,36 @@ describe('seekTargetFromRatio', () => {
         expect(seekTargetFromRatio(NaN, 100)).toBeNull()
         expect(seekTargetFromRatio(null, 100)).toBeNull()
         expect(seekTargetFromRatio(undefined, 100)).toBeNull()
+    })
+})
+
+describe('clampScrubSeekTarget', () => {
+    it('leaves ordinary positions untouched', () => {
+        expect(clampScrubSeekTarget(0, 100)).toBe(0)
+        expect(clampScrubSeekTarget(42.5, 100)).toBe(42.5)
+        expect(clampScrubSeekTarget(100 - SCRUB_END_GUARD_SECONDS, 100)).toBe(99.75)
+    })
+
+    it('stops a released drag short of the duration', () => {
+        // A release on the last pixel used to seek to exactly 100, which iOS
+        // reports as didJustFinish and the player turned into auto-advance.
+        expect(clampScrubSeekTarget(100, 100)).toBe(99.75)
+        expect(clampScrubSeekTarget(150, 100)).toBe(99.75)
+    })
+
+    it('does not apply the guard to recordings shorter than the guard', () => {
+        expect(clampScrubSeekTarget(0.2, 0.2)).toBe(0.2)
+    })
+
+    it('returns null without a trusted duration or a finite position', () => {
+        expect(clampScrubSeekTarget(10, null)).toBeNull()
+        expect(clampScrubSeekTarget(10, 0)).toBeNull()
+        expect(clampScrubSeekTarget(NaN, 100)).toBeNull()
+        expect(clampScrubSeekTarget(null, 100)).toBeNull()
+    })
+
+    it('clamps negative positions to the start', () => {
+        expect(clampScrubSeekTarget(-15, 100)).toBe(0)
     })
 })
 

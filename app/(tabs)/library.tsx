@@ -21,6 +21,7 @@ import {
     type LibrarySection,
 } from '@/lib/library-sections'
 import { playbackProgress, resolveTrustedDuration } from '@/lib/recording-playback'
+import { canUseSermonPlayer } from '@/lib/recording-access'
 import { deleteRecording, getRecordings, toggleRecordingPublish } from '@/lib/recording'
 import { useAuthStore } from '@/store/authStore'
 import type { Book } from '@/types/book-types'
@@ -77,6 +78,9 @@ export default function LibraryScreen() {
     const [openBookId, setOpenBookId] = useState<string | null>(null)
 
     const isGuest = useAuthStore((state) => state.authStatus === 'guest')
+    const canPlaySermons = useAuthStore((state) =>
+        canUseSermonPlayer(state.authStatus)
+    )
     const joinListener = useJoinMenorah()
 
     const booksQuery = useQuery({
@@ -155,10 +159,17 @@ export default function LibraryScreen() {
     }, [previousSection])
 
     const handlePlay = useCallback(async (recording: Recording, index: number) => {
+        // Guests browse the library but cannot play a sermon; offer the join
+        // prompt instead of opening a player that will refuse to load.
+        if (!canPlaySermons) {
+            joinListener()
+            return
+        }
+
         setPlayerVisible(true)
         setRecordings(filteredRecordings)
         await loadRecording(recording, index)
-    }, [filteredRecordings, loadRecording, setRecordings])
+    }, [canPlaySermons, filteredRecordings, joinListener, loadRecording, setRecordings])
 
     const handleToggle = useCallback(() => {
         togglePlayPause()
@@ -270,13 +281,29 @@ export default function LibraryScreen() {
     }, [isAdmin, isLoadingMore, queryClient, visibleCount])
 
     const hasMore = filteredRecordings.length >= visibleCount
+    // While a new row is loading, the native player status still belongs to the
+    // previous recording (Android keeps reporting its position/duration until
+    // replace() lands). Treating that as the new track's status is what
+    // produced "555 of 120" and a thumb that jumped on switch. The duration
+    // itself may still come from the new recording's database row; only the
+    // native fallback is withheld.
+    const isSwitching = loadingId !== null
     // The database value wins; otherwise Android's player duration is trusted
     // (ExoPlayer parses Ogg correctly) and iOS only for Apple-native formats.
     // Unknown resolves to null, which the player renders as —:— and disables
     // scrubbing. The list rows still read duration_seconds directly.
-    const trustedDuration = resolveTrustedDuration(currentRecording, duration, Platform.OS)
-    const activeProgress = playbackProgress(currentTime, trustedDuration)
-    const showMiniPlayer = !!currentRecording && !playerVisible
+    const trustedDuration = resolveTrustedDuration(
+        currentRecording,
+        isSwitching ? null : duration,
+        Platform.OS
+    )
+    const playbackTime = isSwitching ? 0 : currentTime
+    const activeProgress = playbackProgress(playbackTime, trustedDuration)
+    // Identity, not queue index: the provider's queue is frozen at tap time,
+    // so comparing indices against the current (possibly filtered) list
+    // highlighted a different row after a search/refetch.
+    const playingId = currentRecording?.id ?? null
+    const showMiniPlayer = canPlaySermons && !!currentRecording && !playerVisible
     const miniPlayerBottom = getTabBarBottomOffset(insets.bottom) + TAB_BAR_HEIGHT + 10
 
     return (
@@ -385,11 +412,11 @@ export default function LibraryScreen() {
                                                 key={recording.id}
                                                 recording={recording}
                                                 index={index}
-                                                isActive={currentIndex === index}
-                                                isPlaying={currentIndex === index && isPlaying}
+                                                isActive={playingId === recording.id}
+                                                isPlaying={playingId === recording.id && isPlaying}
                                                 isLoading={loadingId === recording.id}
                                                 isAdmin={isAdmin}
-                                                progress={currentIndex === index ? activeProgress : undefined}
+                                                progress={playingId === recording.id ? activeProgress : undefined}
                                                 onPlay={handlePlay}
                                                 onToggle={handleToggle}
                                                 onPublishToggle={isAdmin ? handlePublishToggle : undefined}
@@ -569,14 +596,14 @@ export default function LibraryScreen() {
                     />
                 ) : null}
 
-                {currentRecording && (
+                {canPlaySermons && currentRecording && (
                     <RecordingPlayerScreen
                         visible={playerVisible}
                         recording={currentRecording}
                         recordings={playerQueue}
                         currentIndex={currentIndex ?? 0}
                         isPlaying={isPlaying}
-                        currentTime={currentTime}
+                        currentTime={playbackTime}
                         duration={trustedDuration}
                         isLoaded={isLoaded}
                         playbackRate={playbackRate}

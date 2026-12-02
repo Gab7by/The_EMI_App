@@ -4,13 +4,16 @@ import {
 } from '@/hooks/useRecordingPlayer'
 import { getRecordingSignedUrl } from '@/lib/recording'
 import { cacheRecordingInBackground, getLocalPlaybackUri } from '@/lib/recording-downloads'
+import { canUseSermonPlayer, shouldTearDownSession } from '@/lib/recording-access'
 import {
     isLivePodcastRoute,
     shouldBlockResume,
     shouldHandOffAudioToLive,
     type LiveAudioState,
 } from '@/lib/recording-live-arbitration'
+import { useAuthStore } from '@/store/authStore'
 import { useLiveKitStore } from '@/store/livekit-store'
+import type { AuthStatus } from '@/types/auth-types'
 import type { Recording } from '@/types/podcast-types'
 import { usePathname } from 'expo-router'
 import {
@@ -61,6 +64,13 @@ export function RecordingPlayerProvider({ children }: { children: ReactNode }) {
     const handedOffToLiveRef = useRef(false)
     const lockScreenActiveRef = useRef(false)
     const activeRecordingRef = useRef<Recording | null>(null)
+    // Every load takes a token. A load whose token is no longer current has
+    // been superseded by a newer selection or by Stop, so it must not touch the
+    // player or the UI when it finally resolves.
+    const loadTokenRef = useRef(0)
+
+    const authStatus = useAuthStore((state) => state.authStatus)
+    const previousAuthStatusRef = useRef<AuthStatus | null>(null)
 
     useEffect(() => {
         activeRecordingRef.current = activeRecording
@@ -131,9 +141,18 @@ export function RecordingPlayerProvider({ children }: { children: ReactNode }) {
     }, [getLiveStateNow])
 
     const loadRecording = useCallback(async (recording: Recording, index: number) => {
+        // Playback is a member action: a guest may browse the library, but a
+        // device-global download must not become a guest playback path.
+        if (!canUseSermonPlayer(useAuthStore.getState().authStatus)) {
+            return false
+        }
+
         if (!(await ensureAudioReadyForPlayback())) {
             return false
         }
+
+        const loadToken = ++loadTokenRef.current
+        const isStale = () => loadTokenRef.current !== loadToken
 
         const previousActiveRecording = activeRecordingRef.current
 
@@ -146,10 +165,18 @@ export function RecordingPlayerProvider({ children }: { children: ReactNode }) {
         // previous play) skips the network entirely - no signed-url round
         // trip, no streaming buffer, works offline.
         const localUri = await getLocalPlaybackUri(recording)
+        if (isStale()) return false
 
         let playbackUrl = localUri
         if (!playbackUrl) {
             const signedUrl = await getRecordingSignedUrl(recording.file_path)
+            // Tapping another row, or Stop, while the URL is in flight makes
+            // this result stale. Before this token existed, a slow response for
+            // the previous recording replaced the audio the user had just
+            // chosen (the seek bar then mixed one track's status with the
+            // other's metadata).
+            if (isStale()) return false
+
             if (!signedUrl) {
                 setLoadingId(null)
                 setActiveRecording(previousActiveRecording)
@@ -160,6 +187,8 @@ export function RecordingPlayerProvider({ children }: { children: ReactNode }) {
             // background so the next play of this recording is local too.
             cacheRecordingInBackground(recording, signedUrl)
         }
+
+        if (isStale()) return false
 
         setCurrentUrl(playbackUrl)
         setCurrentIndex(index)
@@ -183,6 +212,13 @@ export function RecordingPlayerProvider({ children }: { children: ReactNode }) {
     }, [ensureAudioReadyForPlayback, player])
 
     const resumePlayback = useCallback(async () => {
+        // Belt and braces for a lock-screen/media-session action arriving after
+        // sign-out; the teardown effect clears the controls, but nothing
+        // user-scoped may start playing for a guest.
+        if (!canUseSermonPlayer(useAuthStore.getState().authStatus)) {
+            return
+        }
+
         if (!(await ensureAudioReadyForPlayback())) {
             return
         }
@@ -225,7 +261,12 @@ export function RecordingPlayerProvider({ children }: { children: ReactNode }) {
         // sparse sync points that can land many seconds away from the
         // requested time. A tight (but non-zero, for performance) tolerance
         // keeps the seek within ~100ms of the requested position.
-        player.seekTo(seconds, 100, 100)
+        void player.seekTo(seconds, 100, 100).catch((error) => {
+            // A seek that lands while replace() is still in flight rejects;
+            // swallowing it here keeps that expected race out of the console
+            // as an unhandled rejection.
+            console.error('Failed to seek sermon playback:', error)
+        })
     }, [player])
 
     const setPlaybackRate = useCallback((rate: number) => {
@@ -233,15 +274,31 @@ export function RecordingPlayerProvider({ children }: { children: ReactNode }) {
     }, [player])
 
     const stop = useCallback(() => {
+        // Invalidate any load still resolving for the previous selection, then
+        // drop the queue so Next/Previous cannot resume it after Stop.
+        loadTokenRef.current += 1
         player.pause()
-        player.seekTo(0)
+        void player.seekTo(0).catch(() => {
+            // The source may already be cleared; a failed rewind is irrelevant.
+        })
         player.clearLockScreenControls()
         lockScreenActiveRef.current = false
         setCurrentUrl(null)
         setCurrentIndex(null)
         setActiveRecording(null)
         setLoadingId(null)
+        setRecordings([])
     }, [player])
+
+    // Sign-out, expired session, forced clear, account deletion: the sermon
+    // (and any in-flight load) belongs to the session that just ended, so the
+    // next person on this device must not inherit it.
+    useEffect(() => {
+        const previous = previousAuthStatusRef.current
+        previousAuthStatusRef.current = authStatus
+
+        if (shouldTearDownSession(previous, authStatus)) stop()
+    }, [authStatus, stop])
 
     const playNext = useCallback(async () => {
         if (currentIndex === null || recordings.length === 0) return

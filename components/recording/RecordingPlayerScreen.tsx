@@ -1,6 +1,6 @@
-import { formatDuration, formatRecordingDate } from '@/lib/formatters'
+import { formatRecordingDate } from '@/lib/formatters'
 import { hapticLight, hapticMedium } from '@/lib/haptics'
-import { clampSeekTarget } from '@/lib/recording-playback'
+import { clampScrubSeekTarget, formatPlaybackDuration } from '@/lib/recording-playback'
 import { getPlaylistColor } from '@/lib/recording-ui'
 import { Recording } from '@/types/podcast-types'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
@@ -98,7 +98,7 @@ export default function RecordingPlayerScreen({
     // so they are disabled. (Rewind alone would be safe, but keeping the pair
     // consistent avoids a forward button that can overshoot the real end.)
     const seekBy = (delta: number) => {
-        const target = clampSeekTarget(currentTime + delta, duration)
+        const target = clampScrubSeekTarget(currentTime + delta, duration)
         if (target === null) return
         hapticLight()
         onSeek(target)
@@ -209,15 +209,23 @@ export default function RecordingPlayerScreen({
                                 {recording.podcast_title || 'Untitled Recording'}
                             </Text>
 
-                            {/* Date + duration */}
+                            {/* Date + duration. Uses the same trusted duration as
+                                the scrubber, so Android does not show a blank
+                                total next to a working seek bar when the
+                                database value is missing. */}
                             <Text className="mt-1.5 text-[12px] text-[#8FA396]">
                                 {formatRecordingDate(recording.started_at)}
-                                {recording.duration_seconds ? `  ·  ${formatDuration(recording.duration_seconds)}` : ''}
+                                {duration !== null ? `  ·  ${formatPlaybackDuration(duration)}` : ''}
                             </Text>
 
                             {/* Progress */}
                             <View className="mt-8 w-full">
-                                <AudioProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} />
+                                <AudioProgressBar
+                                    sourceKey={recording.id}
+                                    currentTime={currentTime}
+                                    duration={duration}
+                                    onSeek={onSeek}
+                                />
                             </View>
 
                             {/* Speed picker - a persistent, always-visible segmented row

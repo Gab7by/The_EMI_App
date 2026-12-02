@@ -1,6 +1,6 @@
 import { formatDuration } from '@/lib/formatters'
 import { hapticLight, hapticMedium, hapticSelection } from '@/lib/haptics'
-import { clampSeekTarget, formatPlaybackDuration, playbackProgress, seekTargetFromRatio } from '@/lib/recording-playback'
+import { clampScrubSeekTarget, formatPlaybackDuration, playbackProgress, seekTargetFromRatio } from '@/lib/recording-playback'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, PanResponder, Text, View, type AccessibilityActionEvent, type TextStyle } from 'react-native'
 
@@ -10,6 +10,10 @@ interface AudioProgressBarProps {
      *  iOS with no database value). Null hides the thumb and disables seeking. */
     duration: number | null
     onSeek: (seconds: number) => void
+    /** Identifies the current recording. When it changes, any scrub or pending
+     *  position from the previous track is dropped instead of being carried
+     *  into the new one while its status is still catching up. */
+    sourceKey?: string
 }
 
 /** Haptic detents crossed while dragging. Ten is enough to make the drag feel
@@ -44,6 +48,7 @@ export default function AudioProgressBar({
     currentTime,
     duration,
     onSeek,
+    sourceKey,
 }: AudioProgressBarProps) {
     const [isScrubbing, setIsScrubbing] = useState(false)
     const [scrubProgress, setScrubProgress] = useState(0)
@@ -59,9 +64,25 @@ export default function AudioProgressBar({
     const lastDetentRef = useRef(0)
     const pendingUntilRef = useRef(0)
     const thumbScale = useRef(new Animated.Value(1)).current
+    const sourceKeyRef = useRef(sourceKey)
 
     useEffect(() => { durationRef.current = duration }, [duration])
     useEffect(() => { onSeekRef.current = onSeek }, [onSeek])
+
+    // A track change must not carry a held scrub position into the next
+    // recording - the thumb would show the old track's position under the new
+    // track's title until the player reports its first status tick.
+    useEffect(() => {
+        if (sourceKeyRef.current === sourceKey) return
+        sourceKeyRef.current = sourceKey
+        setIsScrubbing(false)
+        setScrubProgress(0)
+        setPendingProgress(null)
+        scrubProgressRef.current = 0
+        startProgressRef.current = 0
+        lastDetentRef.current = 0
+        pendingUntilRef.current = 0
+    }, [sourceKey])
 
     const liveProgress = playbackProgress(currentTime, duration)
 
@@ -87,15 +108,25 @@ export default function AudioProgressBar({
 
     const isHoldingPosition = pendingProgress !== null
     const displayedProgress = isScrubbing ? scrubProgress : pendingProgress ?? liveProgress
-    const displayedTime = isScrubbing || isHoldingPosition
+    const rawDisplayedTime = isScrubbing || isHoldingPosition
         ? displayedProgress * (duration ?? 0)
         : currentTime
+    // The native position can briefly exceed the trusted duration while a new
+    // track is loading (Android reports the previous file's time until the
+    // replace lands), which used to render as "9:15 of 2:00" on the player.
+    const displayedTime = duration !== null
+        ? Math.min(Math.max(rawDisplayedTime, 0), duration)
+        : Math.max(rawDisplayedTime, 0)
 
     /** Sends one seek and shows where it landed until the player catches up. */
     const commitSeek = (target: number) => {
         onSeekRef.current(target)
-        if (duration !== null && duration > 0) {
-            setPendingProgress(target / duration)
+        // Read the duration at seek time, not the one captured on the first
+        // render: the PanResponder is created once, so a closure over `duration`
+        // would keep using the previous track's length after a switch.
+        const seekDuration = durationRef.current
+        if (seekDuration !== null && seekDuration > 0) {
+            setPendingProgress(target / seekDuration)
             pendingUntilRef.current = Date.now() + PENDING_SEEK_HOLD_MS
         }
     }
@@ -103,9 +134,14 @@ export default function AudioProgressBar({
     const finishScrub = (announce: boolean) => {
         Animated.spring(thumbScale, { toValue: 1, useNativeDriver: true, friction: 6 }).start()
         setIsScrubbing(false)
-        // The tested helper clamps the ratio to 0..1 and returns null when the
+        // The tested helpers clamp the ratio to 0..1 and return null when the
         // duration is unknown, so no caller can release an out-of-range seek.
-        const target = seekTargetFromRatio(scrubProgressRef.current, durationRef.current)
+        // The end guard keeps a release on the last pixel short of the
+        // duration, which iOS would otherwise report as "finished".
+        const target = clampScrubSeekTarget(
+            seekTargetFromRatio(scrubProgressRef.current, durationRef.current),
+            durationRef.current
+        )
         if (target === null) return
         commitSeek(target)
         if (announce) hapticMedium()
@@ -162,8 +198,9 @@ export default function AudioProgressBar({
         const delta = actionName === 'increment' ? 15 : actionName === 'decrement' ? -15 : 0
         if (delta === 0) return
         // Step from the displayed time, not the raw prop, so repeated presses
-        // accumulate even before the player reports the previous one.
-        const target = clampSeekTarget(displayedTime + delta, duration)
+        // accumulate even before the player reports the previous one. The end
+        // guard keeps a forward step from landing exactly on the duration.
+        const target = clampScrubSeekTarget(displayedTime + delta, duration)
         if (target === null) return
         hapticLight()
         commitSeek(target)
@@ -184,10 +221,10 @@ export default function AudioProgressBar({
                         ? {
                             min: 0,
                             max: Math.round(duration),
-                            now: Math.min(Math.round(duration), Math.max(0, Math.round(currentTime))),
-                            text: `${formatDuration(currentTime)} of ${formatDuration(duration)}`,
+                            now: Math.min(Math.round(duration), Math.max(0, Math.round(displayedTime))),
+                            text: `${formatDuration(displayedTime)} of ${formatDuration(duration)}`,
                         }
-                        : { text: `${formatDuration(currentTime)} elapsed, duration unknown` }
+                        : { text: `${formatDuration(displayedTime)} elapsed, duration unknown` }
                 }
                 accessibilityActions={
                     duration !== null

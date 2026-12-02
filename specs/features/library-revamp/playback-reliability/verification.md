@@ -1,8 +1,9 @@
 # Verification — Library Playback Reliability (L-4)
 
 **Status:** In progress — steps 1–6b implemented (2026-11-25); Android manual QA
-run 2026-12-02 (A, C, D, E pass; B passes within one recording but fails after a
-track switch — see the defect below). iOS and Step 7 remain open.
+run 2026-12-02 (A, C, D, E pass; B passed inside one recording and failed after a
+track switch). Defect D-1 was fixed on 2026-12-02, so B needs one re-run on the
+next preview. iOS and Step 7 remain open.
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -20,9 +21,9 @@ before L-4 is marked done.
 |---|---|---|
 | TypeScript | `npx tsc --noEmit` | ✅ clean |
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
-| Unit tests | `npm test` | ✅ 63/63 pass (6 suites) |
+| Unit tests | `npm test` | ✅ 132/132 pass (13 suites) |
 
-Last run: 2026-11-25, step 6b (device QA deferred to the preview build).
+Last run: 2026-12-02, after the D-1 fix (device re-run of section B pending).
 
 Notes:
 
@@ -63,6 +64,9 @@ Notes:
   duration → `null`; non-finite input → `null`.
 - `playbackProgress`: `0` for unknown/invalid; `clamp01` otherwise.
 - `seekTargetFromRatio`: ratio clamping and `null` without duration.
+- `clampScrubSeekTarget` (step 7/D-1): stays a quarter-second short of the
+  duration so a release on the last pixel cannot trigger iOS auto-advance;
+  leaves ordinary positions alone; `null` without a trusted duration.
 - `formatPlaybackDuration`: `mm:ss` and `—:—`.
 
 `lib/recording-downloads.test.ts` covers (steps 6 + 6b, 15 tests):
@@ -94,8 +98,9 @@ close on automated checks + review; this build is the gate for Step 7.
 Run on the preview build installed on a physical iOS device and a physical
 Android device. Mark each cell `pass`, `fail`, or `n/a` (with a reason).
 
-Legend: ✅ pass · ☐ not run · ⚠️ partial (passes inside one recording; fails
-after switching tracks — see the defect below).
+Legend: ✅ pass · ☐ not run · ⚠️ partial (failed after a track switch on the
+2026-12-02 build; D-1 is fixed in code and this row needs one re-run on the next
+preview build).
 
 **Android pass 2026-12-02** (preview build, runtime `0419f5fe…`): A, C, D, E
 complete. B is marked ⚠️ because the seek bar desyncs when the user moves to a
@@ -156,7 +161,7 @@ different recording without stopping the first one. iOS has not been run yet.
 | E5 | Bible and Books views unaffected by player changes | ☐ | ✅ |
 | E6 | No new native permission, config plugin, or dependency | ☐ | ✅ |
 
-## Defect found on device (2026-12-02) — seek desync after switching tracks
+## Defect D-1 — seek desync after switching tracks (found 2026-12-02, fixed 2026-12-02)
 
 **Symptom (reported).** Play recording A, then tap recording B without stopping:
 B's audio starts, but the scrubber is wrong — the elapsed label can show a time
@@ -177,19 +182,36 @@ serving A's live player status. During that window:
   not scrubbing. `currentTime` is still A's position, so the elapsed label can
   exceed the new total. Only the thumb is clamped (`playbackProgress`), not the
   label.
-- The scrubber resets its held position on `[duration]` change only, so when A
-  and B happen to share a duration, the post-seek hold is not cleared. Nothing
-  resets `isScrubbing` on a track change.
-- `commitSeek` is captured once by the `PanResponder` created in a `useRef`, so
-  it closes over the `duration` value from the first render (null) — the held
-  position is never applied after mount.
+- The scrubber reset its held position on `[duration]` change only, so when A
+  and B happened to share a duration, the post-seek hold was not cleared.
+  Nothing reset `isScrubbing` on a track change.
+- `commitSeek` was captured once by the `PanResponder` created in a `useRef`,
+  closing over the `duration` value from the first render (null), so the held
+  position was never applied after mount.
+- Underneath all of it, `loadRecording` had no request identity: a slow signed
+  URL for A could resolve after the user had already chosen B and overwrite the
+  audio, index, and metadata (or start playback after Stop).
 
-**Not fixed.** This is a code change and needs its own instruction. Direction
-(not implemented): derive `currentTime`/`duration` only when the loaded source
-matches `currentUrl` (`isLoaded` + source identity), show 0 / disable scrubbing
-while `loadingId` is set for the new row, reset scrub state on recording id
-(not duration), have `commitSeek` read `durationRef`, and clamp the elapsed
-label with `clampSeekTarget`.
+**Fix (2026-12-02).**
+
+- `components/recording/recording-player-provider.tsx`: every load takes a
+  monotonic `loadToken`; anything resolving after a newer load or after `stop()`
+  is discarded before it can touch the player or the UI. `stop()` also bumps the
+  token and clears the queue so Next/Previous cannot resume it.
+- `app/(tabs)/library.tsx`: while `loadingId` is set, the native duration is
+  withheld from `resolveTrustedDuration` and the native position is not used, so
+  the new row shows its own DB duration (or `—:—`) instead of A's status.
+  Rows are highlighted by recording id, not by queue index.
+- `components/recording/AudioProgressBar.tsx`: new `sourceKey` resets scrub and
+  pending state on a track change; `commitSeek` reads `durationRef`; the
+  displayed elapsed time is clamped to the trusted duration; scrub, ±15 s, and
+  accessibility seeks all use `clampScrubSeekTarget` so a seek on the last pixel
+  lands 0.25 s short of the end (no iOS `didJustFinish` auto-advance).
+- `lib/recording-playback.ts`: `SCRUB_END_GUARD_SECONDS` +
+  `clampScrubSeekTarget`, unit-tested.
+
+**Verification.** `npm test` 132/132 (13 suites), `npm run typecheck` clean,
+`npm run lint` 0 errors. Device re-run of section B is the remaining check.
 
 ## Accepted Limitations (record, do not "fix" here)
 

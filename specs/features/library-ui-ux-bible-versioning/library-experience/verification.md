@@ -164,7 +164,7 @@ with the app's cache. Removing it can be a follow-up if delete volume grows.
 - [ ] Member jumps to the shared book/chapter/translation.
 - [ ] Host controls are not shown to members.
 
-## Defect D-2 — sign-out leaves the sermon player alive for guests (2026-12-02)
+## Defect D-2 — sign-out leaves the sermon player alive for guests (found 2026-12-02, fixed 2026-12-02)
 
 **Symptom (reported).** Signed in and playing a sermon, then sign out. Entering
 as a guest, the Library still remembers that something is playing and the guest
@@ -172,35 +172,57 @@ can resume it.
 
 **Cause (code).** The player now lives at the root, above the auth guards:
 
-- `components/recording/recording-player-provider.tsx` never reads
-  `useAuthStore`, so it does not react to `clearAuth()` (called by the sign-out
-  path and the auth listener). It keeps `currentRecording`, `currentIndex`, and
+- `components/recording/recording-player-provider.tsx` never read
+  `useAuthStore`, so it did not react to `clearAuth()` (called by the sign-out
+  path and the auth listener). It kept `currentRecording`, `currentIndex`, and
   the native `useAudioPlayer` with the source still loaded — which may be a
   local cache file, not a signed URL.
-- `app/(tabs)/library.tsx` renders `MiniPlayerBar` whenever
-  `currentRecording` is non-null, with no `isGuest` check.
-- `resumePlayback` / `ensureAudioReadyForPlayback` only consult live-podcast
+- `app/(tabs)/library.tsx` rendered `MiniPlayerBar` whenever
+  `currentRecording` was non-null, with no `isGuest` check.
+- `resumePlayback` / `ensureAudioReadyForPlayback` only consulted live-podcast
   state, never auth.
 
 **Why it matters.** AGENTS.md: guests browse public content but cannot play
 recordings. A local/cached source needs no signed URL, so the RLS-gated URL path
-is bypassed entirely by this leftover state. The guest row lock overlay is also
-wrong: the previous member's row is still marked as the active track.
+was bypassed entirely by this leftover state. The guest row lock overlay was
+also wrong: the previous member's row was still marked as the active track.
 
-**Not fixed.** This is a code change and needs its own instruction. Direction
-(not implemented): have the provider subscribe to `authStatus` and call `stop()`
-plus clear `recordings`/index when it leaves `signed-in`; gate `MiniPlayerBar`
-and `loadRecording` on `isGuest`; decide whether the cached file should be
-deleted on sign-out or merely left unplayable.
+**Fix (2026-12-02).** One sign-out teardown, shared by the player and the rest
+of the app:
+
+- `lib/recording-access.ts` (new, unit-tested): `canUseSermonPlayer` (only
+  `signed-in` may play) and `shouldTearDownSession` (fires exactly when auth
+  leaves `signed-in`; not on bootstrap or sign-in).
+- `recording-player-provider.tsx` subscribes to `authStatus` and calls `stop()`
+  on that transition; `stop()` also invalidates in-flight loads and clears the
+  queue. `loadRecording`, `resumePlayback`, and `togglePlayPause` refuse to
+  start anything unless the session is signed in, which closes the
+  device-global-download path too.
+- `app/(tabs)/library.tsx` gates `handlePlay`, the mini player, and the player
+  screen on the same predicate (a guest gets the join prompt).
+- `app/_layout.tsx` runs the rest of the teardown on the same transition:
+  `useLiveKitStore.getState().clearRoom()` (disconnects the room, stops the
+  published mic, clears the Android foreground service), `queryClient.clear()`
+  (the member's `['recordings']`, `['books']`, `['profile']` entries never reach
+  a guest or the next account), and `clearBookSignedUrlCache()` in
+  `lib/books.ts` (newly exported).
+
+The decision on downloads: cached/downloaded sermon files are **not** purged on
+sign-out; playback is refused at the player instead, so a member's offline
+library survives signing back in.
+
+**Verification.** `lib/recording-access.test.ts` covers the guest/member/admin
+branches of both predicates; `npm test` 132/132 (13 suites), `npm run
+typecheck` clean, `npm run lint` 0 errors.
 
 ## Known gaps
 
 - Android device QA ran 2026-12-02: member and admin rows pass. Guest rows,
   live-podcast share/jump, offline error/retry, and the book-reader landscape
   row are still untested.
-- Defect D-2 (sign-out leaves the player alive for a guest) is open and must be
-  fixed before this feature can be marked done; it is a guest-access
-  regression, not a cosmetic one.
+- Defect D-2 (sign-out left the player alive for a guest) was fixed 2026-12-02
+  together with the LiveKit-room/query-cache teardown; the player gates and the
+  auth predicate are unit-tested.
 - The upload round trip uses the proven `fetch → arrayBuffer` path; confirmed on
   device 2026-12-02.
 - Background playback and the app-wide sweep are out of scope for this feature.

@@ -132,6 +132,30 @@ export const seekTargetFromRatio = (
     return clamp01(ratio) * duration
 }
 
+/**
+ * The largest seek a scrubber should commit. Seeking exactly to the end on iOS
+ * fires `didJustFinish`, which the player treats as "playback completed" and
+ * auto-advances, so releasing a drag at the far right used to skip to the next
+ * sermon. Stop a fraction short instead (QA row B3 expects no auto-advance).
+ */
+export const SCRUB_END_GUARD_SECONDS = 0.25
+
+/**
+ * `seekTargetFromRatio` plus the end guard. Keeps a tap/drag on the last pixel
+ * from landing exactly on the duration; everything else is unchanged.
+ */
+export const clampScrubSeekTarget = (
+    seconds: number | null | undefined,
+    duration: number | null | undefined
+): number | null => {
+    const target = clampSeekTarget(seconds, duration)
+    if (target === null || !isUsableDuration(duration)) return target
+
+    return duration > SCRUB_END_GUARD_SECONDS
+        ? Math.min(target, duration - SCRUB_END_GUARD_SECONDS)
+        : target
+}
+
 /** `mm:ss` for a trusted duration, `—:—` when it is unknown. */
 export const formatPlaybackDuration = (
     seconds: number | null | undefined

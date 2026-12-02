@@ -193,6 +193,14 @@ export const invalidateBookSignedUrl = (storagePath: string): void => {
 }
 
 /**
+ * Drops every cached link. Called when auth leaves the signed-in state so a
+ * guest (or the next account) can never reuse a URL minted for a member.
+ */
+export const clearBookSignedUrlCache = (): void => {
+    signedUrlCache.clear()
+}
+
+/**
  * Deletes a book row and then its PDF. The row goes first, like recordings: if
  * storage cleanup fails, the result is a private orphaned file rather than a
  * book that still appears but cannot open.

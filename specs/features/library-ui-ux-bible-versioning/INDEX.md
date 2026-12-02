@@ -5,9 +5,11 @@
   access and error/retry open. L-12.2: member and admin rows pass; guest and
   live-share rows open. L-12.3: 8 of 10 rows pass; offline error and landscape
   open. L-12.4: delete verified on device. L-12.5: G1, G2 (Android), and G3
-  pass; iOS and force-quit/Bluetooth open. **Two defects are open:** a seek
-  desync after switching recordings (L-4) and a sign-out player state leak that
-  lets a guest resume a loaded sermon (D-2, guest access). The
+  pass; iOS and force-quit/Bluetooth open. **Both defects found on 2026-12-02
+  are fixed:** the seek desync after switching recordings (L-4) and the
+  sign-out player state leak that let a guest resume a loaded sermon (D-2,
+  guest access). The same teardown now also disconnects the LiveKit room, clears
+  the query cache, and drops cached book links. The
   same update line removed the "Feature In Progress" prompt that used to appear
   before the recordings list, fixed the book-upload button, and removed the book
   row chevron (`4eb4d0a`, `82998b2`, 2026-12-01).
@@ -19,7 +21,7 @@
 | Mini feature | Scope | Status |
 |---|---|---|
 | L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via deployed API.Bible proxy; caching + attribution in place — [`bible-versioning/`](./bible-versioning/) | Implemented; Android QA 2026-12-02: BBE/NKJV/AMP/MSG (Library + live), attribution, caching pass; guest access + error/retry open |
-| L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./library-experience/) | Implemented + preview OTA published (2026-11-28; PDF caching 2026-11-30); Android QA 2026-12-02: member + admin pass; guest/live-share open; **D-2 sign-out leak open** |
+| L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./library-experience/) | Implemented + preview OTA published (2026-11-28; PDF caching 2026-11-30); Android QA 2026-12-02: member + admin pass; guest/live-share open; **D-2 sign-out leak fixed 2026-12-02** |
 | L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./book-reader/) | Implemented + preview OTA published (2026-11-30); Android QA 2026-12-02: 8/10 rows pass; offline error + landscape open |
 | L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, and admin storage DELETE policy (`20261130120000`, applied 2026-11-30) — mini feature recorded here | Implemented + preview OTA published (2026-11-30); policy applied; **device QA passed 2026-12-02** |
 | L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./background-playback/) | Implemented (`ec60201`, 2026-11-30); published to preview on Android 2026-12-01 (group `1ac5e4b6…`); Android QA 2026-12-02: G1/G2/G3 pass; iOS + force-quit/Bluetooth open |
