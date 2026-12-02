@@ -1,10 +1,12 @@
 # Phase 11 Index — Library Revamp
 
-- **Phase status:** In progress — L-1, L-2, L-3 done; L-4 implemented (preview QA
-  pending); L-6 implemented (Step 4 shipped; deploy + live-cap QA pending); L-7
-  implemented steps 1–3 (deployed; preview QA pending); L-5, L-8+ later.
+- **Phase status:** In progress — L-1, L-2, L-3 done; L-4 implemented and
+  Android-QA'd 2026-12-02 (A/C/D/E pass; a seek desync on track switch is open —
+  iOS and Step 7 pending); L-6 implemented and deployed (Android QA 4/6 rows; the
+  live over-cap run is pending); L-7 implemented and Android-QA'd 3/4 (rotation
+  test pending); L-5, L-8+ later.
 - **Phase:** Phase 11 — Library Revamp (`specs/roadmap.md`)
-- **Index updated:** 2026-11-27
+- **Index updated:** 2026-12-02
 
 ## Mini features
 
@@ -13,10 +15,10 @@
 | L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-2 | Upload PDF books (admin) — `books` table + `books` bucket policies + upload flow + Library books list/open PDF (`react-native-pdf-jsi`) — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-3 | Library UI changes — three-way switcher Sermons \| Bible \| Books (default Sermons); Bible chip → shared BibleReader; upload wired — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
-| L-4 | Library playback reliability — client-only player hardening: trusted duration + `—:—` unknown state, seek clamping, tap/drag-to-seek, metadata follows playback, cache/download integrity, save-to-device. Steps 1–6b implemented; **Step 7 = preview-build QA, pending** — [`playback-reliability/`](./playback-reliability/) | Implemented (2026-11-26); QA pending |
+| L-4 | Library playback reliability — client-only player hardening: trusted duration + `—:—` unknown state, seek clamping, tap/drag-to-seek, metadata follows playback, cache/download integrity, save-to-device. Steps 1–6b implemented; **Android QA 2026-12-02: A/C/D/E pass, B desyncs after switching tracks (open defect); iOS pending** — [`playback-reliability/`](./playback-reliability/) | Implemented (2026-11-26); Android QA partial, 1 defect open |
 | L-5 | Additional features | Planned (later; out of scope for now) |
-| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard (3 h + slack) and file-size guard (≥ 4,000 B/s) so a healed value is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h egress cap; 79 rows stay honest `null`. Triad: [`recording-finalization/`](./recording-finalization/) | Implemented (2026-11-27); deploy + live-cap QA pending |
-| L-7 | Media format upgrade — Ogg/Opus → AAC in an MP4 container so iOS gets an exact timeline and the seek/duration hacks can go; steps 1–5 shipped and deployed (AAC egress, per-format heal guard, client trust matrix confirmed, and the egress filename fix: extensionless filepath + `file_path` from LiveKit's reported filename, with 3 legacy `.m4a` rows healed to `.m4a.mp4`), QA pending on the preview build | Implemented (2026-11-27, filename fix 2026-12-01); QA pending |
+| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard (3 h + slack) and file-size guard (≥ 4,000 B/s) so a healed value is never one the media cannot hold; cap finalize fix (ns→s) deployed, so the webhook finalizes and rotates at the 3 h egress cap; 79 rows stay honest `null`. Triad: [`recording-finalization/`](./recording-finalization/) | Implemented and deployed (2026-11-27); Android QA 2026-12-02 (4/6); live over-cap run pending |
+| L-7 | Media format upgrade — Ogg/Opus → AAC in an MP4 container so iOS gets an exact timeline and the seek/duration hacks can go; steps 1–5 shipped and deployed (AAC egress, per-format heal guard, client trust matrix confirmed, and the egress filename fix: extensionless filepath + `file_path` from LiveKit's reported filename, with 3 legacy `.m4a` rows healed to `.m4a.mp4`). Android QA 2026-12-02: AAC accurate, legacy Ogg plays, roles preserved; the >3 h rotation row is pending | Implemented (2026-11-27, filename fix 2026-12-01); Android QA 3/4 |
 
 ## Notes
 

@@ -1,7 +1,8 @@
 # Verification — Library Background Playback (L-12.5)
 
-**Status:** Implemented and local checks pass (2026-11-30) — device gates
-G1–G3 and the preview OTA (G4) are pending.
+**Status:** Implemented (2026-11-30), published to Android preview (2026-12-01),
+and device-QA'd on Android (2026-12-02). G1, G2 (Android), and G3 pass; iOS,
+force-quit, Bluetooth, and the sign-out leak (D-2) remain open.
 **Date:** 2026-11-30
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
@@ -73,25 +74,29 @@ playback with live hand-off`).
 `npm test` prints the pre-existing expected `lib/books.ts` error-path log while
 that test passes.
 
-## Manual QA — pending device/build
+## Manual QA — Android pass 2026-12-02, iOS pending
 
 All rows below require a preview build; none were run in this environment.
 
 ### Player and lifecycle
 
-- [ ] Play a sermon; leave the Library tab; audio continues; return; the mini
-  player matches what is audible.
-- [ ] Play, pause, seek, ±15 s, speed, Next, Previous, auto-advance, Stop.
-- [ ] Stop clears the full player, mini player, and notification.
+- [x] Play a sermon; leave the Library tab; audio continues; return; the mini
+  player matches what is audible. — Android, 2026-12-02.
+- [x] Play, pause, seek, ±15 s, speed, Next, Previous, auto-advance, Stop.
+  — Android, 2026-12-02.
+- [x] Stop clears the full player, mini player, and notification. — Android,
+  2026-12-02.
 - [ ] Force-quit and relaunch; nothing auto-plays (session-only position).
 
 ### Android background and lock screen (Gate G2)
 
-- [ ] Home button / screen off: audio continues; media notification shows title
+- [x] Home button / screen off: audio continues; media notification shows title
   and artwork; play/pause and ±10 s work; playback survives 5+ minutes.
-- [ ] Android 13+ clean install: confirm whether the media notification appears
+  — 2026-12-02.
+- [x] Android 13+ clean install: confirm whether the media notification appears
   without `POST_NOTIFICATIONS`; record it as a known gap if it does not.
-- [ ] Notification disappears on Stop.
+  — 2026-12-02: the notification appears.
+- [x] Notification disappears on Stop. — 2026-12-02.
 
 ### iOS background and lock screen (Gate G2)
 
@@ -101,38 +106,47 @@ All rows below require a preview build; none were run in this environment.
 
 ### Live coexistence (Gate G3)
 
-- [ ] Member: sermon playing → open live → join → sermon pauses before live
+- [x] Member: sermon playing → open live → join → sermon pauses before live
   audio is audible; live is clean (no ducking, echo, or dropout); leave live →
-  sermon stays paused; tap play → resumes at the same position.
-- [ ] Host: sermon playing → start live → sermon pauses before the mic
+  sermon stays paused; tap play → resumes at the same position. — Android,
+  2026-12-02.
+- [x] Host: sermon playing → start live → sermon pauses before the mic
   publishes; no echo; leave live → stays paused; explicit resume works.
-- [ ] A sermon paused for live does not resume on its own when live ends
-  (native `AUDIOFOCUS_GAIN` backstop; see frame risk 3).
+  — Android, 2026-12-02.
+- [x] A sermon paused for live does not resume on its own when live ends
+  (native `AUDIOFOCUS_GAIN` backstop; see frame risk 3). — Android, 2026-12-02.
 - [ ] After a resumed sermon, live audio still starts cleanly and LiveKit's
   foreground notification is unchanged.
-- [ ] Guest: play a sermon row → Join prompt; no audio, no notification, no
-  player state.
+- [x] Guest: play a sermon row → Join prompt; no audio, no notification, no
+  player state. — 2026-12-02 for a fresh guest session. **Caveat:** a sermon
+  already playing when the member signs out survives into the guest session —
+  see `library-experience/verification.md` → Defect D-2.
 
 ### Regression
 
-- [ ] Library books, Bible, upload, delete, publish still work.
-- [ ] Podcast list and live join/leave still work.
+- [x] Library books, Bible, upload, delete, publish still work. — 2026-12-02.
+- [x] Podcast list and live join/leave still work. — 2026-12-02.
 - [ ] Bluetooth/headset connect and disconnect during sermon playback and
   during live.
 
 ## Gates
 
 - **G0** — approved 2026-11-30 (frame, plan, live-risk register).
-- **G1** — root player smoke check: pending device QA.
-- **G2** — background/lock-screen on Android and iOS: pending device QA.
-- **G3** — live coexistence sign-off (member, host, guest): pending device QA.
-- **G4** — preview OTA: not requested; requires explicit go-ahead. No update was
-  published.
+- **G1** — root player smoke check: **passed on Android 2026-12-02**.
+- **G2** — background/lock-screen: **Android passed 2026-12-02** (notification
+  appears on Android 13+ without `POST_NOTIFICATIONS`); iOS pending.
+- **G3** — live coexistence sign-off: **passed on Android 2026-12-02** for
+  member, host, and a fresh guest session; the sign-out leak is D-2.
+- **G4** — preview OTA: **published 2026-12-01** (Android, group
+  `1ac5e4b6…`).
 
 ## Known gaps
 
-- No device QA yet, so the native auto-resume backstop, Android 13+ media
-  notification visibility, and iOS post-live resume quality are unverified.
+- iOS background/lock-screen behaviour and the native auto-resume backstop are
+  unverified on a device (Android passes).
+- Sign-out can leave a loaded sermon controllable by a guest (D-2 in
+  `library-experience/verification.md`); it is a guest-access regression and
+  must be fixed before Phase 12 closes.
 - OS next/previous remain unavailable by design (expo-audio does not register
   them); in-app Next/Previous and auto-advance are the controls.
 - There is no global mini player outside the Library; the media notification is
@@ -174,9 +188,10 @@ members alike.
   published. Two earlier attempts of the fix failed at the EAS asset stage
   ("Asset processing timed out", `ECONNRESET`); the third succeeded.
 
-Device QA is still open: the manual matrix below has not been run on a device
-yet. Confirmed on device 2026-12-01: after the corrected update, host and member
-rooms connect normally again (the endpoint fix).
+Device QA ran on Android 2026-12-02: G1, G2 (Android), and G3 (member, host,
+fresh guest) pass. Still open: iOS background/lock screen, force-quit
+no-autoplay, Bluetooth/headset transitions, live restart after a resumed sermon,
+and the sign-out leak (D-2).
 
 ## Rollback
 
@@ -189,9 +204,9 @@ or published update is involved.
 1. `npm run typecheck && npm test -- --runInBand && npm run lint`.
 2. `npx expo export --platform android`.
 3. Publish: **Android is published** (branch `preview`, 2026-12-01, group
-   `9e2bcda3…`). iOS is deliberately not published — the standing instruction
-   is Android-only until told otherwise; publish `--platform ios` only on an
-   explicit request. Record every new group ID, runtime version, and commit
-   here.
+   `1ac5e4b6-a4b0-4d68-8554-2812259c60f4`, runtime `0419f5fe…`). iOS is
+   deliberately not published — the standing instruction is Android-only until
+   told otherwise; publish `--platform ios` only on an explicit request. Record
+   every new group ID, runtime version, and commit here.
 4. Run the manual QA matrix above on a preview build with a real member, host,
    and guest account.

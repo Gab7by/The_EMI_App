@@ -1,6 +1,8 @@
 # Verification — Library Playback Reliability (L-4)
 
-**Status:** In progress — steps 1–6b implemented (2026-11-25); manual QA deferred to one preview build; step 7 (preview QA + close) is the only step left
+**Status:** In progress — steps 1–6b implemented (2026-11-25); Android manual QA
+run 2026-12-02 (A, C, D, E pass; B passes within one recording but fails after a
+track switch — see the defect below). iOS and Step 7 remain open.
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -92,60 +94,102 @@ close on automated checks + review; this build is the gate for Step 7.
 Run on the preview build installed on a physical iOS device and a physical
 Android device. Mark each cell `pass`, `fail`, or `n/a` (with a reason).
 
+Legend: ✅ pass · ☐ not run · ⚠️ partial (passes inside one recording; fails
+after switching tracks — see the defect below).
+
+**Android pass 2026-12-02** (preview build, runtime `0419f5fe…`): A, C, D, E
+complete. B is marked ⚠️ because the seek bar desyncs when the user moves to a
+different recording without stopping the first one. iOS has not been run yet.
+
 ### A. Duration display and unknown state
 
 | # | Scenario | iOS | Android |
 |---|---|---|---|
-| A1 | "DELIVER ME FROM DEATH" total shows `76:34` (not `97663:11`, `448:17`) | ☐ | ☐ |
-| A2 | A recording with a DB duration shows the same total in the metadata line and the scrubber | ☐ | ☐ |
+| A1 | "DELIVER ME FROM DEATH" total shows `76:34` (not `97663:11`, `448:17`) | ☐ | ✅ |
+| A2 | A recording with a DB duration shows the same total in the metadata line and the scrubber | ☐ | ✅ |
 | A3 | A recording with no DB duration: iOS shows `—:—`, no thumb, cannot be scrubbed | ☐ | n/a |
-| A3b | A recording with no DB duration: Android shows `—:—` briefly, then the correct total; scrubbing works | n/a | ☐ |
-| A4 | Elapsed time still updates for a recording with no DB duration | ☐ | ☐ |
-| A5 | Mini-player progress matches the real position (not pinned near 0 on iOS) | ☐ | ☐ |
+| A3b | A recording with no DB duration: Android shows `—:—` briefly, then the correct total; scrubbing works | n/a | ✅ |
+| A4 | Elapsed time still updates for a recording with no DB duration | ☐ | ✅ |
+| A5 | Mini-player progress matches the real position (not pinned near 0 on iOS) | ☐ | ✅ |
 
 ### B. Seeking
 
 | # | Scenario | iOS | Android |
 |---|---|---|---|
-| B1 | Tap at ~25% / 50% / 75% seeks there; playback continues | ☐ | ☐ |
-| B2 | Drag from the touch point; preview follows the finger; one seek on release | ☐ | ☐ |
-| B3 | Drag to the far right: lands at the end, does **not** auto-advance | ☐ | ☐ |
-| B4 | Rewind-15 at `0:00` stays at `0` | ☐ | ☐ |
-| B5 | Forward-15 near the end clamps to the total | ☐ | ☐ |
-| B6 | Tap/drag on `—:—` does nothing (no seek, no crash) | ☐ | ☐ |
-| B7 | Screen reader: bar is "adjustable"; increment/decrement moves ±15 s | ☐ | ☐ |
+| B1 | Tap at ~25% / 50% / 75% seeks there; playback continues | ☐ | ⚠️ |
+| B2 | Drag from the touch point; preview follows the finger; one seek on release | ☐ | ⚠️ |
+| B3 | Drag to the far right: lands at the end, does **not** auto-advance | ☐ | ⚠️ |
+| B4 | Rewind-15 at `0:00` stays at `0` | ☐ | ⚠️ |
+| B5 | Forward-15 near the end clamps to the total | ☐ | ⚠️ |
+| B6 | Tap/drag on `—:—` does nothing (no seek, no crash) | ☐ | ⚠️ |
+| B7 | Screen reader: bar is "adjustable"; increment/decrement moves ±15 s | ☐ | ⚠️ |
 
 ### C. Metadata and queue
 
 | # | Scenario | iOS | Android |
 |---|---|---|---|
-| C1 | Start A, press Next → title, artwork, date, duration, mini player show B | ☐ | ☐ |
-| C2 | Press Previous → back to A | ☐ | ☐ |
-| C3 | Let a short recording finish → auto-advance, UI follows | ☐ | ☐ |
-| C4 | Tap A, then tap B while A plays → B shown immediately | ☐ | ☐ |
-| C5 | Stop → full player and mini player disappear | ☐ | ☐ |
-| C6 | Admin deletes the currently playing recording → playback stops cleanly | ☐ | ☐ |
+| C1 | Start A, press Next → title, artwork, date, duration, mini player show B | ☐ | ✅ |
+| C2 | Press Previous → back to A | ☐ | ✅ |
+| C3 | Let a short recording finish → auto-advance, UI follows | ☐ | ✅ |
+| C4 | Tap A, then tap B while A plays → B shown immediately | ☐ | ✅ |
+| C5 | Stop → full player and mini player disappear | ☐ | ✅ |
+| C6 | Admin deletes the currently playing recording → playback stops cleanly | ☐ | ✅ |
 
 ### D. Cache and downloads
 
 | # | Scenario | iOS | Android |
 |---|---|---|---|
-| D1 | Download a recording → completes, plays locally, share/save unchanged | ☐ | ☐ |
-| D2 | Kill the app mid-download → relaunch → not treated as downloaded; play streams or re-downloads | ☐ | ☐ |
-| D3 | A previously cached recording re-caches once into the v2 directory, then is instant | ☐ | ☐ |
-| D4 | No `.part` file is ever returned as a playable local file | ☐ | ☐ |
-| D5 | Download failure (airplane mode) degrades to streaming, no crash | ☐ | ☐ |
+| D1 | Download a recording → completes, plays locally, share/save unchanged | ☐ | ✅ |
+| D2 | Kill the app mid-download → relaunch → not treated as downloaded; play streams or re-downloads | ☐ | ✅ |
+| D3 | A previously cached recording re-caches once into the v2 directory, then is instant | ☐ | ✅ |
+| D4 | No `.part` file is ever returned as a playable local file | ☐ | ✅ |
+| D5 | Download failure (airplane mode) degrades to streaming, no crash | ☐ | ✅ |
 
 ### E. Roles and regression
 
 | # | Scenario | iOS | Android |
 |---|---|---|---|
-| E1 | Guest: Library rows still show the lock overlay; the player never opens | ☐ | ☐ |
-| E2 | Guest: no token/room/recording access is introduced | ☐ | ☐ |
-| E3 | Member: full play/seek/next/previous/stop flow | ☐ | ☐ |
-| E4 | Admin: existing publish/delete rows and upload flows unchanged | ☐ | ☐ |
-| E5 | Bible and Books views unaffected by player changes | ☐ | ☐ |
-| E6 | No new native permission, config plugin, or dependency | ☐ | ☐ |
+| E1 | Guest: Library rows still show the lock overlay; the player never opens | ☐ | ✅ |
+| E2 | Guest: no token/room/recording access is introduced | ☐ | ✅ |
+| E3 | Member: full play/seek/next/previous/stop flow | ☐ | ✅ |
+| E4 | Admin: existing publish/delete rows and upload flows unchanged | ☐ | ✅ |
+| E5 | Bible and Books views unaffected by player changes | ☐ | ✅ |
+| E6 | No new native permission, config plugin, or dependency | ☐ | ✅ |
+
+## Defect found on device (2026-12-02) — seek desync after switching tracks
+
+**Symptom (reported).** Play recording A, then tap recording B without stopping:
+B's audio starts, but the scrubber is wrong — the elapsed label can show a time
+larger than the new total (reported as "555 out of 120"), and a tap on the bar
+can seek past the end of the file. The bar and the "Now Playing" detail do not
+switch cleanly from A to B.
+
+**Cause (code, not device-specific).** `RecordingPlayerProvider` swaps
+`currentRecording` to B immediately (before B's signed URL resolves), but keeps
+serving A's live player status. During that window:
+
+- `app/(tabs)/library.tsx` calls
+  `resolveTrustedDuration(currentRecording, duration, Platform.OS)`. On Android
+  the untrusted-duration branch accepts the player's own `status.duration`,
+  which is still **A's** duration while B is loading — so the scrubber's total
+  and its seek clamp are A's.
+- `AudioProgressBar` renders `displayedTime = currentTime` (the raw prop) when
+  not scrubbing. `currentTime` is still A's position, so the elapsed label can
+  exceed the new total. Only the thumb is clamped (`playbackProgress`), not the
+  label.
+- The scrubber resets its held position on `[duration]` change only, so when A
+  and B happen to share a duration, the post-seek hold is not cleared. Nothing
+  resets `isScrubbing` on a track change.
+- `commitSeek` is captured once by the `PanResponder` created in a `useRef`, so
+  it closes over the `duration` value from the first render (null) — the held
+  position is never applied after mount.
+
+**Not fixed.** This is a code change and needs its own instruction. Direction
+(not implemented): derive `currentTime`/`duration` only when the loaded source
+matches `currentUrl` (`isLoaded` + source identity), show 0 / disable scrubbing
+while `loadingId` is set for the new row, reset scrub state on recording id
+(not duration), have `commitSeek` read `durationRef`, and clamp the elapsed
+label with `clampSeekTarget`.
 
 ## Accepted Limitations (record, do not "fix" here)
 

@@ -1,8 +1,10 @@
 # Verification — Library Experience Redesign (L-12.2)
 
 **Status:** Implemented and published to preview (2026-11-28; PDF caching
-follow-up 2026-11-30) — local checks pass; manual device QA pending.
-**Date:** 2026-11-30
+follow-up 2026-11-30). Android device QA 2026-12-02: member and admin rows pass;
+guest and live-podcast rows still open, and a sign-out state leak was found
+(Defect D-2 below).
+**Date:** 2026-11-30 (QA pass 2026-12-02)
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -134,25 +136,27 @@ with the app's cache. Removing it can be a follow-up if delete volume grows.
 
 ### Member
 
-- [ ] Sermons play; mini player and full player controls work with pressed
-  feedback.
-- [ ] Books list opens; a PDF renders; a failed URL shows retry, not a spinner.
-- [ ] Reopening the same book is fast and does not download it again (open,
-  close, reopen; it should render immediately rather than refetch).
-- [ ] Bible opens at the Bible home, not the last chapter.
-- [ ] Floating reading button changes translation and text size.
-- [ ] Copyright + `api.bible` link remain visible.
+- [x] Sermons play; mini player and full player controls work with pressed
+  feedback. — 2026-12-02.
+- [x] Books list opens; a PDF renders; a failed URL shows retry, not a spinner.
+  — 2026-12-02.
+- [x] Reopening the same book is fast and does not download it again (open,
+  close, reopen; it should render immediately rather than refetch). — 2026-12-02.
+- [x] Bible opens at the Bible home, not the last chapter. — 2026-12-02.
+- [x] Floating reading button changes translation and text size. — 2026-12-02.
+- [x] Copyright + `api.bible` link remain visible. — 2026-12-02.
 
 ### Admin
 
-- [ ] Books header upload action opens the sheet; close button and backdrop
-  dismiss it.
-- [ ] Pick a PDF, name it, upload; success; the book appears without a manual
-  refresh.
-- [ ] Validation rejects a non-PDF and an oversized file with a readable
-  message.
-- [ ] Turning the network off shows an inline error, not a silent failure.
-- [ ] Sermon publish/delete controls still work.
+- [x] Books header upload action opens the sheet; close button and backdrop
+  dismiss it. — 2026-12-02.
+- [x] Pick a PDF, name it, upload; success; the book appears without a manual
+  refresh. — 2026-12-02 (end-to-end round trip confirmed).
+- [x] Validation rejects a non-PDF and an oversized file with a readable
+  message. — 2026-12-02.
+- [x] Turning the network off shows an inline error, not a silent failure.
+  — 2026-12-02.
+- [x] Sermon publish/delete controls still work. — 2026-12-02.
 
 ### Live podcast
 
@@ -160,11 +164,45 @@ with the app's cache. Removing it can be a follow-up if delete volume grows.
 - [ ] Member jumps to the shared book/chapter/translation.
 - [ ] Host controls are not shown to members.
 
+## Defect D-2 — sign-out leaves the sermon player alive for guests (2026-12-02)
+
+**Symptom (reported).** Signed in and playing a sermon, then sign out. Entering
+as a guest, the Library still remembers that something is playing and the guest
+can resume it.
+
+**Cause (code).** The player now lives at the root, above the auth guards:
+
+- `components/recording/recording-player-provider.tsx` never reads
+  `useAuthStore`, so it does not react to `clearAuth()` (called by the sign-out
+  path and the auth listener). It keeps `currentRecording`, `currentIndex`, and
+  the native `useAudioPlayer` with the source still loaded — which may be a
+  local cache file, not a signed URL.
+- `app/(tabs)/library.tsx` renders `MiniPlayerBar` whenever
+  `currentRecording` is non-null, with no `isGuest` check.
+- `resumePlayback` / `ensureAudioReadyForPlayback` only consult live-podcast
+  state, never auth.
+
+**Why it matters.** AGENTS.md: guests browse public content but cannot play
+recordings. A local/cached source needs no signed URL, so the RLS-gated URL path
+is bypassed entirely by this leftover state. The guest row lock overlay is also
+wrong: the previous member's row is still marked as the active track.
+
+**Not fixed.** This is a code change and needs its own instruction. Direction
+(not implemented): have the provider subscribe to `authStatus` and call `stop()`
+plus clear `recordings`/index when it leaves `signed-in`; gate `MiniPlayerBar`
+and `loadRecording` on `isGuest`; decide whether the cached file should be
+deleted on sign-out or merely left unplayable.
+
 ## Known gaps
 
-- No device QA yet (the preview OTA is published; run the QA rows above).
-- The upload round trip uses the proven `fetch → arrayBuffer` path but still
-  needs a device confirmation with the new bucket.
+- Android device QA ran 2026-12-02: member and admin rows pass. Guest rows,
+  live-podcast share/jump, offline error/retry, and the book-reader landscape
+  row are still untested.
+- Defect D-2 (sign-out leaves the player alive for a guest) is open and must be
+  fixed before this feature can be marked done; it is a guest-access
+  regression, not a cosmetic one.
+- The upload round trip uses the proven `fetch → arrayBuffer` path; confirmed on
+  device 2026-12-02.
 - Background playback and the app-wide sweep are out of scope for this feature.
 
 ## How to re-verify

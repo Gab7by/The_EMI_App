@@ -27,8 +27,8 @@ planned after it.
 | 8 | Security and data hygiene | Done, close-out folded into Phase 13 | 2026-10-18 → 2026-10-26 |
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
-| 11 | Library revamp | In progress (preview QA pending) | — |
-| 12 | Library UI/UX and Bible Versioning | In progress — L-12.1 done; L-12.2 + PDF caching follow-up; L-12.3 reader implemented (preview QA pending) | — |
+| 11 | Library revamp | In progress — Android QA run 2026-12-02 (1 seek defect + iOS + over-cap run open) | — |
+| 12 | Library UI/UX and Bible Versioning | In progress — Android QA run 2026-12-02 (iOS, guest, and D-2 sign-out leak open) | — |
 | 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
 
@@ -225,9 +225,10 @@ rotation remains the decided path. See the general "Open Decisions" section in
 
 ## Phase 11 — Library Revamp (Next)
 
-**Status:** In progress — L-1, L-2, L-3 done; L-4 implemented (preview QA
-pending); L-6 implemented (Step 4 shipped; deploy + live-cap QA pending); L-7
-implemented steps 1–3 (deployed; preview QA pending).
+**Status:** In progress — L-1, L-2, L-3 done. Android device QA ran 2026-12-02:
+L-4 passes A/C/D/E but a seek desync after switching tracks is open (iOS and
+Step 7 pending); L-6 passes 4 of 6 rows (live over-cap run pending); L-7 passes
+3 of 4 (rotation pending).
 **Depends on:** Phase 10 (done)
 
 ### Problem
@@ -244,10 +245,10 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 | L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-2 | PDF books (admin upload + Library list/open PDF, `react-native-pdf-jsi`) — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-3 | Library UI changes — three-way switcher Sermons \| Bible \| Books (default Sermons); Bible chip → shared BibleReader; upload wired — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
-| L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—` on iOS, seek clamping, tap/drag-to-seek, metadata sync, cache integrity, save-to-device); Steps 1–6b implemented, Step 7 = preview QA — **Implemented (2026-11-26); QA pending** | Implemented (2026-11-26); QA pending |
+| L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—` on iOS, seek clamping, tap/drag-to-seek, metadata sync, cache integrity, save-to-device); Steps 1–6b implemented; Android QA 2026-12-02 (A/C/D/E pass, seek desync on track switch open); iOS pending — **Implemented (2026-11-26); QA partial** | Implemented (2026-11-26); QA partial, 1 defect |
 | L-5 | Additional features | Planned (later; out of scope for now) |
-| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h cap; unresolvable rows stay honest `null` (79 today) — **Implemented (2026-11-27); QA pending** | Implemented (2026-11-27); QA pending |
-| L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; steps 1–3 shipped and deployed, Step 4 confirmed — **Implemented (2026-11-27); QA pending** | Implemented (2026-11-27); QA pending |
+| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h cap; unresolvable rows stay honest `null` (79 today); Android QA 2026-12-02 (4/6, over-cap pending) — **Implemented and deployed (2026-11-27); QA partial** | Implemented and deployed (2026-11-27); QA partial |
+| L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; steps 1–5 shipped and deployed; Android QA 2026-12-02 (AAC accurate, legacy Ogg, roles; rotation pending) — **Implemented (2026-12-01); QA 3/4** | Implemented (2026-12-01); QA 3/4 |
 
 ### Library direction
 
@@ -283,21 +284,14 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 ## Phase 12 — Library UI/UX Improvements And Bible Versioning (In Progress)
 
-**Status:** In progress — L-12.1 Steps 1–3 implemented (BBE bundled;
-NKJV/AMP/MSG via deployed API.Bible proxy with caching + attribution);
-preview QA pending. L-12.2 implemented and published to preview (2026-11-28;
-PDF caching follow-up 2026-11-30):
-section rail + morphing header, Books upload with the `books` bucket applied to
-the live project, Bible home + compact reader, pressed-feedback primitives;
-manual QA pending. L-12.3 reader implemented and published to preview
-(2026-11-30): edge-to-edge horizontal paging, fading chrome, page jump, PDF
-contents, device-local resume; device sign-off pending. L-12.4 admin book
-delete implemented and published (2026-11-30); the admin storage DELETE
-migration was applied on 2026-11-30 and the lone orphaned PDF was removed
-through the Storage API. L-12.5 background playback implemented (`ec60201`,
-2026-11-30): root player provider, lock-screen media session, and a one-way
-live-priority hand-off; local checks pass, device gates and the preview OTA are
-pending. Phase 11 preview QA remains an open gate.
+**Status:** In progress — Android device QA ran 2026-12-02. L-12.1: BBE/NKJV/AMP/MSG
+in the Library and live reader, attribution, and caching pass; guest access and
+error/retry open. L-12.2: member and admin rows pass (including the books upload
+round trip); guest and live-share rows open. L-12.3: 8 of 10 reader rows pass;
+offline error and landscape open. L-12.4: admin delete verified on device.
+L-12.5: G1, G2 (Android), and G3 pass; iOS, force-quit, and Bluetooth open.
+**Two defects are open:** a seek desync after switching recordings (L-4) and a
+sign-out leak that lets a guest resume a loaded sermon (D-2).
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -312,11 +306,11 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
 
 | Mini feature | Scope | Status |
 |---|---|---|
-| L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy | Steps 1–3 implemented; preview QA pending |
-| L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./features/library-ui-ux-bible-versioning/library-experience/) | Implemented + preview OTA published (2026-11-28); PDF caching follow-up (2026-11-30); manual QA pending |
-| L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./features/library-ui-ux-bible-versioning/book-reader/) | Implemented + preview OTA published (2026-11-30); device sign-off and manual QA pending |
-| L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, admin storage DELETE policy (`20261130120000`, applied 2026-11-30) | Implemented + preview OTA published (2026-11-30); policy applied and orphan removed; device QA pending |
-| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./features/library-ui-ux-bible-versioning/background-playback/) | Implemented (`ec60201`, 2026-11-30); local checks pass; device gates G1–G3 and preview OTA pending |
+| L-12.1 | Bible versioning — BBE bundled; NKJV/AMP/MSG via API.Bible proxy | Android QA 2026-12-02: translations, attribution, caching pass; guest access + error/retry open |
+| L-12.2 | Library experience redesign — section rail + morphing header, Books upload/states (including the missing `books` bucket), Bible home + compact reader, pressed-feedback primitives — [`library-experience/`](./features/library-ui-ux-bible-versioning/library-experience/) | Implemented + preview OTA published (2026-11-28; PDF caching 2026-11-30); Android QA 2026-12-02: member + admin pass; guest/live-share open; **D-2 open** |
+| L-12.3 | Book reader presentation — edge-to-edge horizontal paging, fading chrome, page jump, PDF contents, device-local resume — [`book-reader/`](./features/library-ui-ux-bible-versioning/book-reader/) | Implemented + preview OTA published (2026-11-30); Android QA 2026-12-02: 8/10 rows pass |
+| L-12.4 | Admin book delete — confirm dialog, row removal, reading-position cleanup, admin storage DELETE policy (`20261130120000`, applied 2026-11-30) | Implemented + preview OTA published (2026-11-30); device QA passed 2026-12-02 |
+| L-12.5 | Library background playback — root player provider, lock-screen/MediaSession controls, live-priority hand-off with explicit resume — [`background-playback/`](./features/library-ui-ux-bible-versioning/background-playback/) | Implemented (`ec60201`, 2026-11-30); Android QA 2026-12-02: G1/G2/G3 pass; iOS + force-quit/Bluetooth open |
 
 ### Library direction
 

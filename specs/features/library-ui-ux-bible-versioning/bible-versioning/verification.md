@@ -111,8 +111,28 @@ commercial, overage protection) is the upgrade path.
 - The 6-version switcher is now a horizontal `ScrollView` so no translation is
   clipped on narrow screens.
 
-**Remaining:** preview-build manual QA — BBE/NKJV/AMP/MSG in Library and live
-podcast, guest access, attribution/copyright visibility, error + retry states.
-Phase 11 preview QA also still open.
+**Remaining:** preview-build manual QA for guest access and the error/retry
+states (see below).
+
+## Manual QA results — Android preview, 2026-12-02
+
+Confirmed:
+
+- BBE renders in the Library reader; NKJV, AMP, and MSG all render there too.
+- The same translations work in the live-podcast Bible reader, including the
+  host sharing a passage translation.
+- Copyright and the `api.bible` attribution are visible.
+- Re-opening a cached chapter is instant (in-session cache works; no extra
+  request).
+
+Still open:
+
+- **Guest access** — meaning: a guest (not signed in, `authStatus === 'guest'`)
+  can open Library → Bible and read WEB / KJV / BBE from the bundled data, with
+  no backend call and no token. NKJV/AMP/MSG are also public through the proxy
+  (`verify_jwt: false`), so they are guest-readable by design. This row is about
+  confirming a real guest session can read a chapter, not about the member path.
+- **Error + retry** — force a proxy failure (e.g. airplane mode on an
+  uncached NKJV chapter) and confirm the message plus a working **Try again**.
 
 **Licensing:** user chose **Starter** on 2026-11-27; evidence in `frame.md`.

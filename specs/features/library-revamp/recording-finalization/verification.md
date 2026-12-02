@@ -1,9 +1,9 @@
 # Verification — Recording Finalization (L-6)
 
-**Status:** Implementation complete (2026-11-27) — Steps 1–3 shipped and
-verified against the live database and the live functions. Step 4 implemented
-and locally verified, **deployed** (2026-11-27); the live over-cap run is
-pending. Sign-off pending the single preview-build QA pass.
+**Status:** Implementation complete (2026-11-27) — Steps 1–4 shipped and
+deployed. Android device QA run 2026-12-02: healed total, Android player total,
+seeking, and the guest block all pass; the iOS `—:—` row and the live over-cap
+run are still open.
 **Roadmap phase:** Phase 11 — Library Revamp (L-6)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -78,17 +78,18 @@ catch-all could not finalize these rows either.
 | `ended_at` from egress | ✅ `2026-11-26T21:59:06.358Z` / `2026-11-25T15:00:36.674Z` |
 | Garbage timestamps (`null`, `''`, `0`, `'abc'`, `'-5'`) | ✅ null → duration stays null; the UPDATE cannot fail |
 
-**Live verification: pending** — deploy and run one session past 3 h: part 1
-must finalize with no 500, part 2 must be inserted with `part_number = 2`, and
-both must finalize at session end with part 1 keeping the cap as its end.
+**Live verification: pending** — the functions are deployed; one session past 3 h
+must still confirm that part 1 finalizes with no 500, part 2 is inserted with
+`part_number = 2`, and both finalize at session end with part 1 keeping the cap
+as its end.
 
 ## Deployment Record
 
 | Function | Version | `verify_jwt` | Byte check vs. local file |
 |---|---|---|---|
 | `livekit-stop-recording` | 24 | `true` | ✅ deployed Step 4 (typed upload) |
-| `livekit-reconcile-recordings` | 12 | `false` | ✅ deployed Step 4 (typed upload) |
-| `livekit-egress-ended` | 3 | `false` | ✅ deployed Step 4 (typed upload) |
+| `livekit-reconcile-recordings` | 15 | `false` | ✅ Step 4 logic, redeployed as v15 in `197e3fd` (2026-12-01) |
+| `livekit-egress-ended` | 5 | `false` | ✅ Step 4 logic, redeployed as v5 in `197e3fd` (2026-12-01) |
 
 Two earlier uploads were typed by hand and were wrong — broken CORS header names
 and `LIVEKIT_SECRET` instead of `LIVEKIT_API_SECRET` (stop would have failed
@@ -96,8 +97,12 @@ outright). Both were replaced with byte-exact uploads from the working tree and
 checksum-verified. The reconcile cron was set `active = false` while the
 fabrication risk was investigated, then re-enabled on the guarded build.
 
-Step 4 (cap finalize + rotation) is implemented but **not yet deployed**; the
-deployment table below describes the deployed builds at the time of Step 2–3.
+Step 4 (cap finalize + rotation) was deployed on 2026-11-27 as
+`livekit-stop-recording` v24 / `livekit-reconcile-recordings` v12 /
+`livekit-egress-ended` v3. The L-7 Step 5 filename fix (`197e3fd`,
+2026-12-01) redeployed the latter two as v15 / v5 carrying the same ns→s
+conversion; the stop function is unchanged. Only the live over-cap run remains
+unverified.
 
 ## Live Verification (Supabase MCP, 2026-11-26)
 
@@ -162,11 +167,16 @@ stored object cannot hold that length:
 Backend-only change; the manual surface is the library showing healed durations.
 Deferred to the single preview build.
 
-- [ ] A healed recording plays and shows its real total (not `—:—`).
+- [x] A healed recording plays and shows its real total (not `—:—`). — Android,
+      2026-12-02.
 - [ ] A still-null recording shows `—:—` on iOS with scrubbing disabled.
-- [ ] Android shows a player-derived total for a still-null recording.
-- [ ] Seeking in a healed recording lands where tapped (no jump to end).
-- [ ] Guest still cannot play a recording or open a recording URL.
+- [x] Android shows a player-derived total for a still-null recording. — 2026-12-02.
+- [x] Seeking in a healed recording lands where tapped (no jump to end). — 2026-12-02.
+- [x] Guest still cannot play a recording or open a recording URL. — 2026-12-02.
+      Caveat: a sermon already loaded before sign-out survives the logout and is
+      still controllable by the guest (see `library-experience/verification.md`
+      → Defect D-2). The row passes for a fresh guest session, which is what
+      this check covers.
 - [ ] Live session over the 3 h cap: part 1 finalizes (no webhook 500), part 2 is
       created and listed; part 1 keeps the cap length, part 2 plays.
 
@@ -191,11 +201,12 @@ Deferred to the single preview build.
 
 - [x] Steps 1–4 implemented and logged.
 - [x] Automated checks green.
-- [x] Deployed functions are byte-identical to the reviewed source (Steps 2–3;
-      Step 4 deploys pending).
+- [x] Deployed functions are byte-identical to the reviewed source (Steps 2–4;
+      Step 4 redeployed as v15/v5 on 2026-12-01, stop unchanged at v24).
 - [x] Live heal verified (control restored, impossible values rejected, idempotent).
-- [ ] Step 4 deployed and verified on a live over-cap run.
-- [ ] Manual matrix checked (single preview build, pending).
+- [ ] Step 4 verified on a live over-cap run.
+- [ ] Manual matrix checked — Android done 2026-12-02 (4 of 6 rows); iOS and the
+      over-cap run pending.
 - [x] `INDEX.md` and `specs/roadmap.md` updated.
 - [x] No breaking changes; guest/member/admin behaviour preserved.
-- [ ] L-6 marked done (pending the preview-build QA pass and the Step 4 deploy).
+- [ ] L-6 marked done (pending the iOS row and the over-cap run).

@@ -1,8 +1,9 @@
 # Verification — Book Reader Presentation (L-12.3)
 
-**Status:** Implemented and published to preview (2026-11-30) — local checks
-pass; device design sign-off and manual QA pending.
-**Date:** 2026-11-30
+**Status:** Implemented and published to preview (2026-11-30). Android device QA
+2026-12-02: 8 of 10 member rows pass; offline error/retry and
+small-device/landscape remain open, as do the guest and regression rows.
+**Date:** 2026-11-30 (QA pass 2026-12-02)
 **Roadmap phase:** Phase 12 — Library UI/UX Improvements And Bible Versioning
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -45,26 +46,27 @@ pass; device design sign-off and manual QA pending.
 | 1 | `npm test -- --runInBand` | Pass — 108 tests, 11 suites | 2026-11-30 |
 | 1 | `npm run lint` | Pass — 0 errors, 32 warnings (no new warnings) | 2026-11-30 |
 | 2 | `npx expo export --platform android` | Pass | 2026-11-30 |
-| 6 | Device design sign-off (Gate G2) | Pending | — |
+| 6 | Device design sign-off (Gate G2) | Partial — 8/10 member rows pass on Android 2026-12-02 | — |
 | 6 | Preview OTA (Gate G3) | Published — Android group `3337a5d2-be28-4f0b-aebc-b38aff3b2e95` (runtime `0419f5…`); iOS group `39d02a13-25b5-4916-b713-7cad4e37dd96` (runtime `ea965f…`); commit `29e524a` | 2026-11-30 |
 
 ## Manual QA rows
 
 ### Member / admin
 
-- [ ] Opening a book shows the page edge-to-edge; one page per horizontal
-  swipe; pinch and double-tap zoom still work.
-- [ ] Chrome shows the title pill, close, and `current / total`; it fades after
-  ~2.5 s and a page tap toggles it.
-- [ ] Close returns to the Books list; Android back does the same.
-- [ ] Reopen the same book: it resumes on the last page, shows "Resumed on page
-  N" briefly, and the PDF appears without re-downloading.
-- [ ] Fully restart the app and reopen: the position is still there.
-- [ ] Page pill opens the jump sheet; out-of-range input clamps; "Start from the
-  beginning" returns to page 1.
-- [ ] A PDF with bookmarks shows the contents icon; selecting an entry jumps and
-  closes. A PDF without bookmarks shows no contents icon.
-- [ ] First open shows download progress; a cached open opens immediately.
+- [x] Opening a book shows the page edge-to-edge; one page per horizontal
+  swipe; pinch and double-tap zoom still work. — 2026-12-02.
+- [x] Chrome shows the title pill, close, and `current / total`; it fades after
+  ~2.5 s and a page tap toggles it. — 2026-12-02.
+- [x] Close returns to the Books list; Android back does the same. — 2026-12-02.
+- [x] Reopen the same book: it resumes on the last page, shows "Resumed on page
+  N" briefly, and the PDF appears without re-downloading. — 2026-12-02.
+- [x] Fully restart the app and reopen: the position is still there. — 2026-12-02.
+- [x] Page pill opens the jump sheet; out-of-range input clamps; "Start from the
+  beginning" returns to page 1. — 2026-12-02.
+- [x] A PDF with bookmarks shows the contents icon; selecting an entry jumps and
+  closes. A PDF without bookmarks shows no contents icon. — 2026-12-02.
+- [x] First open shows download progress; a cached open opens immediately.
+  — 2026-12-02.
 - [ ] With the network off and an expired link, the error card appears and
   "Try again" recovers once the network returns.
 - [ ] Chrome buttons remain reachable on a small device and in landscape; the
@@ -83,7 +85,9 @@ pass; device design sign-off and manual QA pending.
 
 ## Known gaps
 
-- No device QA yet; the preview OTA is published, so run the QA rows above.
+- Android QA ran 2026-12-02 (8 of 10 member rows). iOS, the offline error card,
+  landscape/small-device reachability, and the guest/regression rows are still
+  untested.
 - Resume is device-local; it does not sync across devices or accounts.
 - The page indicator uses the PDF page index, which can differ from a printed
   page number.
