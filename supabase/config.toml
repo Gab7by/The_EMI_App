@@ -70,15 +70,16 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/livekit-reconcile-recordings/index.ts"
 
-[functions.livekit-egress-ended]
+[functions.livekit-close-room]
 enabled = true
-verify_jwt = false
-import_map = "./functions/livekit-egress-ended/deno.json"
-entrypoint = "./functions/livekit-egress-ended/index.ts"
+verify_jwt = true
+entrypoint = "./functions/livekit-close-room/index.ts"
 
 [functions.share-redirect]
 enabled = true
-verify_jwt = true
+# Deployed with verify_jwt = false: guests must be able to open shared links
+# and be redirected to the store listing before they have a session.
+verify_jwt = false
 import_map = "./functions/share-redirect/deno.json"
 # Uncomment to specify a custom file path to the entrypoint.
 # Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
@@ -113,12 +114,6 @@ entrypoint = "./functions/music-bot-stop/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/music-bot-stop/*.html" ]
-
-[functions.get-recording-url]
-enabled = true
-verify_jwt = false
-import_map = "./functions/get-recording-url/deno.json"
-entrypoint = "./functions/get-recording-url/index.ts"
 
 # Public Bible proxy: guests can read Scripture in the Library, so no JWT is
 # required. The API.Bible key stays in a Supabase secret (API_BIBLE_KEY).

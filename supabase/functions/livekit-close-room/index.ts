@@ -14,8 +14,11 @@ serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser()
     const { roomName, podcastId } = await req.json()
     if (!user || !roomName || !podcastId) return json({ error: 'Unauthorized or invalid room' }, 401)
-    const { data: podcast } = await supabase.from('live_podcasts').select('host_id').eq('id', podcastId).maybeSingle()
+    const { data: podcast } = await supabase.from('live_podcasts').select('host_id, livekit_room_name').eq('id', podcastId).maybeSingle()
     if (!podcast || podcast.host_id !== user.id) return json({ error: 'Only the host can close this room' }, 403)
+    // Bind the action to the podcast's own room: host ownership of one podcast
+    // must not allow closing another podcast's room by passing its name.
+    if (podcast.livekit_room_name !== roomName) return json({ error: 'Room does not belong to this podcast' }, 403)
     const client = new RoomServiceClient(Deno.env.get('LIVEKIT_URL')!, Deno.env.get('LIVEKIT_API_KEY')!, Deno.env.get('LIVEKIT_API_SECRET')!)
     await client.deleteRoom(roomName)
     return json({ success: true })

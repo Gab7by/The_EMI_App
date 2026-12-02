@@ -12,7 +12,7 @@
 | C-2 | Reconcile published recording rows with missing files | Planned |
 | C-3 | Remove orphaned storage files (~566 MB) after documented review | Planned |
 | C-4 | Purge stale `live_podcast_messages` rows (4,246 observed) | Planned |
-| C-5 | Remove stale `get-recording-url` function code and align `supabase/config.toml` with deployed functions | Planned |
+| C-5 | Remove stale `get-recording-url` function code and align `supabase/config.toml` with deployed functions | Done 2026-12-02 (Slice 1 of `security-remediation`) |
 | C-6 | Phase 8 close-out items: live `live_podcasts` `is_unlisted` policy check, final RLS policy verification, migration-history reconciliation | Planned |
 
 ## Notes

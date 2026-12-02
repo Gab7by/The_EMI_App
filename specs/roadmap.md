@@ -296,6 +296,11 @@ recordings (L-4) and the sign-out leak that let a guest resume a loaded sermon
 the published mic and the Android foreground service), clears the React Query
 cache, and drops cached book links. Section B of the L-4 matrix needs a device
 re-run.
+**Security remediation (Batch A) started 2026-12-02:** Slice 1 (backend-only
+access control: profiles privilege escalation, live-chat spoofing, recordings
+storage read, close-room binding, config hygiene) is applied and verified in
+[`security-remediation/`](./features/security-remediation/). Slices 2–4 wait on
+client OTA and deploy windows.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -331,6 +336,25 @@ Tracked in `specs/features/library-ui-ux-bible-versioning/INDEX.md`.
   file changed, and device QA plus the preview OTA are still open.
 - The share-preview metadata fix is external (`v0-the-menorah.vercel.app`) and
   has no repo work in this phase.
+
+### Security remediation (Batch A)
+
+Cross-cutting hardening recorded in
+[`security-remediation/`](./features/security-remediation/). It lives in Phase
+12 because it was found during the same QA pass, not because it is Library work.
+
+- **Slice 1 — applied and verified 2026-12-02.** Profiles UPDATE is column-scoped
+  (no self-promotion to admin), live-chat inserts are bound to the sender and a
+  live session, recording objects are readable only when published and ended
+  (plus admins), `livekit-close-room` requires the podcast's own room name, and
+  `config.toml` matches the deployed functions.
+- **Slice 2 — guest visibility.** Anon `live_podcasts` policy and the token/join
+  visibility rule; the client ships an explicit column list before anon loses
+  `livekit_room_name`.
+- **Slice 3 — chat images.** Private bucket, admin-only upload, participant read,
+  signed URLs.
+- **Slice 4 — reconciler secret.** `livekit-reconcile-recordings` gets an internal
+  secret, deployed together with the cron change.
 
 ### Exit criteria
 
