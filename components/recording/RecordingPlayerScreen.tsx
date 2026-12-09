@@ -2,6 +2,7 @@ import { formatRecordingDate } from '@/lib/formatters'
 import { hapticLight, hapticMedium } from '@/lib/haptics'
 import { clampScrubSeekTarget, formatPlaybackDuration } from '@/lib/recording-playback'
 import { getPlaylistColor } from '@/lib/recording-ui'
+import { recordingDisplayTitle } from '@/lib/recording-parts'
 import { Recording } from '@/types/podcast-types'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
@@ -206,7 +207,11 @@ export default function RecordingPlayerScreen({
 
                             {/* Title */}
                             <Text className="mt-3 text-center text-[19px] font-bold text-[#F4F5F0]" numberOfLines={2}>
-                                {recording.podcast_title || 'Untitled Recording'}
+                                {recordingDisplayTitle(
+                                    recording.podcast_title || 'Untitled Recording',
+                                    recording.display_part,
+                                    recording.part_count
+                                )}
                             </Text>
 
                             {/* Date + duration. Uses the same trusted duration as
