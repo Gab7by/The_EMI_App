@@ -72,6 +72,22 @@ serve(async (req) => {
             )
         }
 
+        // A stop/start inside one live podcast is a new segment of the same
+        // session, not a new part 1. The cap webhook also numbers from here.
+        const { data: existingParts, error: partsError } = await supabase
+            .from('podcast_recordings')
+            .select('part_number')
+            .eq('podcast_id', podcastId)
+            .order('part_number', { ascending: false })
+            .limit(1)
+
+        if (partsError) {
+            console.error('recording part lookup error:', partsError.message)
+            return new Response(JSON.stringify({ error: 'Could not determine recording part' }), { status: 500 })
+        }
+
+        const nextPartNumber = (existingParts?.[0]?.part_number ?? 0) + 1
+
         const egressClient = new EgressClient(
             Deno.env.get('LIVEKIT_URL')!,
             Deno.env.get('LIVEKIT_API_KEY')!,
@@ -125,7 +141,7 @@ serve(async (req) => {
             egress_id: egressInfo.egressId,
             file_path: filePath,
             status: 'recording',
-            part_number: 1,
+            part_number: nextPartNumber,
         })
 
         return new Response(

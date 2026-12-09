@@ -2,7 +2,7 @@
 
 - **Phase status:** Done (serial MFs MF-1–MF-4 shipped, 2026-11-22)
 - **Phase:** Phase 10 — Recording Reliability (`specs/roadmap.md`)
-- **Index updated:** 2026-11-22
+- **Index updated:** 2026-12-09
 
 ## Mini features
 
@@ -11,9 +11,9 @@ Tracked here while Phase 10 is small enough to implement directly.
 | Mini feature | Scope | Status |
 |---|---|---|
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
-| MF-2 | Egress lifecycle and rotation: added `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap (all implemented 2026-11-22) | Implemented (2026-11-22) |
+| MF-2 | Egress lifecycle and rotation: added `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap (all implemented 2026-11-22) | Implemented (2026-11-22); **rotation defect found 2026-12-07** — the cap webhook started the next egress but numbered it part 1 (invalid `part_number.desc` order call). **Fixed and deployed 2026-12-09.** |
 | MF-3 | Host control authorization and routing: host-only authorization for `livekit-stop-recording` (strict; admins not allowed); session-aware routing (card → host screen, layout gate + admin-screen redirect for non-hosts) | Implemented (2026-11-22) |
-| MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22) |
+| MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22); **cron job removed 2026-12-07** — it never ran (`pg_net.async_request` does not exist). Function stays deployed, unscheduled, pending a shared secret (Batch A Slice 4). |
 
 ## Promotion rules
 
@@ -42,3 +42,27 @@ Tracked here while Phase 10 is small enough to implement directly.
   live stream card and podcast layout key off `profile.role === "admin"`.
 - The unlisted live session RLS enforcement decision (2026-11-22) is decided and
   tracked under Phase 12 cleanup.
+- **2026-12-07 — cron removed.** `cron.job_run_details` held 2,142 runs for
+  `reconcile-recordings`, all failed, first 2026-11-22 14:50, last 2026-12-07
+  12:00, zero succeeded. `pg_net` 0.20 installs its functions in schema `net`
+  (`net.http_post`), so `pg_net.async_request` could never resolve. Migration
+  `20261207121500_unschedule_recording_reconciliation` unschedules the job.
+- **2026-12-07 — rotation defect.** Recording
+  `bd9bdbbb-a807-40d0-b787-f9f815d12122` (podcast
+  `0fa528e4-ce57-4aee-9ced-c14229d53d52`) hit the cap at exactly 10,800 s on
+  2026-12-04. The `egress_ended` webhook did rotate — it started a new egress
+  and inserted `ec750da9-bbb7-4c16-94f8-b2fdbe94895a` — but that row is
+  `part_number = 1`. `.order('part_number.desc')` is invalid postgrest-js
+  (it sends `part_number.desc.asc`), the lookup error is ignored, and
+  `?? 0` yields part 1. No client `start-recording` call occurred in that
+  window. The library has no `part_number` handling, so parts are separate rows.
+- **2026-12-09 — rotation fixed.** `livekit-egress-ended` (v6) now orders with
+  `.order('part_number', { ascending: false })` and returns 500 when the lookup
+  fails instead of falling through to 1. `livekit-start-recording` (v20) computes
+  `max(part_number) + 1` rather than hardcoding 1, so a manual stop/restart is
+  also numbered correctly. Both deployed 2026-12-09. The one mislabelled row
+  (`ec750da9-…`, podcast `0fa528e4-…`) was repaired to `part_number = 2` by
+  `20261209121000`; the podcast now has part 1 (10,800 s) and part 2 (1,736 s).
+  PostgREST was confirmed to reject `part_number.desc.asc` with `PGRST100` and to
+  accept `part_number.desc`. Still open: the library does not group parts, and no
+  over-cap run has happened since the fix.

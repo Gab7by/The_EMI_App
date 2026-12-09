@@ -211,12 +211,27 @@ serve(async (req) => {
           .maybeSingle()
 
         if (live && live.status === 'live' && live.host_id) {
-          const { data: parts } = await supabase
+          // postgrest-js appends the direction to the column name: passing
+          // 'part_number.desc' sent `part_number.desc.asc`, PostgREST rejected
+          // the column, the error was ignored, and the next segment was
+          // inserted as part 1 every time.
+          const { data: parts, error: partsError } = await supabase
             .from('podcast_recordings')
             .select('part_number')
             .eq('podcast_id', live.id)
-            .order('part_number.desc')
+            .order('part_number', { ascending: false })
             .limit(1)
+
+          if (partsError) {
+            console.error('egress_ended next-part lookup error:', partsError.message)
+            return json({
+              ok: false,
+              error: 'Segment finalized; part lookup failed',
+              details: partsError.message,
+              egressId,
+              startedNext: false,
+            }, 500)
+          }
 
           const nextPartNumber = (parts?.[0]?.part_number ?? 0) + 1
           // Same extensionless base as the initial egress: LiveKit appends
