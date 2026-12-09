@@ -258,7 +258,7 @@ copies getters into stale values on the first update.
 | `livekit-start-recording` | Start room-composite egress | JWT; admin only; returns an existing active egress if present |
 | `livekit-stop-recording` | Stop egress and mark completed; stops every active recording for the podcast; terminal statuses finalized | JWT; admin/host check pending (MF-3) |
 | `livekit-egress-ended` | Finalize and rotate recordings on egress end | `verify_jwt = false`; LiveKit `WebhookReceiver` signature validation; service-role DB access |
-| `livekit-reconcile-recordings` | Reconcile stuck `recording` rows and backfill `duration_seconds` | `verify_jwt = false`; cron every 10 min; service-role |
+| `livekit-reconcile-recordings` | **Retired 2026-12-09.** Reconciled stuck `recording` rows and backfilled `duration_seconds` | Source removed from the repo; a 410 tombstone is still deployed and must be deleted in the dashboard. Recovery is now SQL — see `specs/features/recording-reliability/INDEX.md` |
 | `music-bot-play` | Play, pause, resume, set volume, warm the bot | JWT; admin only |
 | `music-bot-stop` | Stop the music bot | JWT; admin only |
 | `delete-account` | Delete the caller's account and owned files | JWT; service role for deletion |

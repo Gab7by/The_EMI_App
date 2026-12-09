@@ -1,7 +1,8 @@
 # Verification — Security Remediation (Batch A)
 
 **Status:** Slice 1 complete and verified 2026-12-02. Slice 2 backend half applied
-and verified 2026-12-09. Slice 2 client/revokes, Slice 3, and Slice 4 not started.
+and verified 2026-12-09. Slice 4 closed 2026-12-09 by deleting the function.
+Slice 2 client/revokes and Slice 3 not started.
 **Plan:** [`plan.md`](./plan.md) · **Frame:** [`frame.md`](./frame.md)
 
 ## Slice 1 — applied
@@ -39,6 +40,29 @@ Edge function: `livekit-token` redeployed as version 15 with `verify_jwt = true`
 It now selects `is_public` and rejects a non-host with 403 when
 `is_public !== true`, so a private session is host-only while an unlisted public
 session still opens by link. Guests never reach the function (no JWT).
+
+## Slice 4 — closed 2026-12-09
+
+`livekit-reconcile-recordings` was deleted rather than given a shared secret.
+Evidence for the decision: `cron.job_run_details` held 2,142 runs, all failed and
+none succeeded; zero rows were `status = 'recording'` when checked; and the
+function was reachable anonymously while holding `SUPABASE_SERVICE_ROLE_KEY` and
+the LiveKit API secret.
+
+Done:
+
+- Source directory and `config.toml` block removed from the repo.
+- Deployed function replaced with a 410 tombstone (v16) so the old URL cannot
+  read or write anything. `POST` returns
+  `410 {"ok":false,"error":"This function was retired on 2026-12-09…"}`.
+- `config.toml` now defines 13 functions; the project still lists 14 because of
+  the tombstone.
+- Recovery path documented as SQL in
+  `specs/features/recording-reliability/INDEX.md` → "Runbook".
+
+Open: the tombstone still exists in the project. Delete it in the dashboard
+(Functions → `livekit-reconcile-recordings` → Delete); the MCP has no delete
+tool and this machine has no management token.
 
 ## Evidence
 

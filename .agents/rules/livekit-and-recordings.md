@@ -131,8 +131,9 @@ after a rotation.
 - Start again while active; confirm the same egress is returned.
 - Stop from the admin screen; confirm `completed` and `ended_at`.
 - Simulate `EGRESS_LIMIT_REACHED`; confirm the row does not stay `recording`.
-- Kill the host app during a session; confirm the room and recording finalize
-  or are reconciled.
+- Kill the host app during a session; confirm the room and recording finalize.
+  If a webhook is missed, the row stays `recording` and needs the SQL recovery
+  in `specs/features/recording-reliability/INDEX.md`.
 - End the session; confirm every active recording stops.
 - Rotate to a second part; confirm two rows, distinct parts, one podcast.
 - Re-deliver the same webhook; confirm no duplicate row.
@@ -142,15 +143,20 @@ after a rotation.
 
 ## Current Gaps
 
-- `livekit-reconcile-recordings` (MF-4) covers reconciliation; the 5–9 stuck
-  rows have been reconciled manually in 2026-11-22.
+- `livekit-reconcile-recordings` was retired on 2026-12-09. Its cron never ran,
+  no row was stuck, and it was deployed without authentication, so a missed
+  `egress_ended` webhook is now recovered by hand (see
+  `specs/features/recording-reliability/INDEX.md` → "Runbook"). Do not recreate
+  an unauthenticated reconciliation function.
 - `livekit-stop-recording` has no admin/host authorization (MF-3).
 - `livekit-start-recording` checks admin but not whether the caller hosts that
   specific podcast.
 - Rotation also needs: a shared egress-start helper used by the webhook and the
   admin start function, and a caller-side stop when the session ends
   (`livekit-stop-recording` is the stop path).
-- The five Oct 26–30 stuck rows and four older stuck rows are still present.
+- 96 older `completed` rows (all from before 27 Nov 2026) have no `ended_at`,
+  and 80 of them have no `duration_seconds`. Playback tolerates a null duration;
+  do not invent one from a session end the file cannot hold.
 
 ## Related Documents
 

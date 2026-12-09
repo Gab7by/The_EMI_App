@@ -189,7 +189,7 @@ Tracked in `specs/features/recording-reliability/INDEX.md`.
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
 | MF-2 | Egress lifecycle and rotation: `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap — **Implemented (2026-11-22); rotation defect found 2026-12-07 (inserted part 1), fixed and deployed 2026-12-09** |
 | MF-3 | Host control authorization and routing: host-only authorization for `livekit-stop-recording` (strict; admins not allowed); session-aware routing (card + admin-screen redirect) — **Implemented (2026-11-22)** |
-| MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22); **cron removed 2026-12-07 (never ran); function unscheduled pending Slice 4 secret** |
+| MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22); **cron never ran and the function was retired 2026-12-09** — recovery is now a documented SQL runbook in `specs/features/recording-reliability/INDEX.md` |
 
 Mini-feature rule: small items are implemented directly and recorded complete in
 the phase `INDEX.md`; only items that grow into large features receive their own
@@ -372,8 +372,11 @@ Cross-cutting hardening recorded in
   the anon `livekit_room_name` revoke, and the anon `profiles.role` revoke.
 - **Slice 3 — chat images.** Private bucket, admin-only upload, participant read,
   signed URLs.
-- **Slice 4 — reconciler secret.** `livekit-reconcile-recordings` gets an internal
-  secret, deployed together with the cron change.
+- **Slice 4 — closed 2026-12-09 by deletion.** `livekit-reconcile-recordings` was
+  removed instead of given a secret: its cron never ran, no recording was ever
+  stuck, and an unauthenticated function holding the service-role key was the
+  larger risk. A missed `egress_ended` webhook is now recovered with the SQL
+  runbook in `specs/features/recording-reliability/INDEX.md`.
 
 ### Exit criteria
 

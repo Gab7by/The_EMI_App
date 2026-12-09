@@ -65,11 +65,6 @@ verify_jwt = false
 import_map = "./functions/livekit-egress-ended/deno.json"
 entrypoint = "./functions/livekit-egress-ended/index.ts"
 
-[functions.livekit-reconcile-recordings]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/livekit-reconcile-recordings/index.ts"
-
 [functions.livekit-close-room]
 enabled = true
 verify_jwt = true

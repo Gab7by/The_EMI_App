@@ -2,7 +2,8 @@
 
 **Status:** Slice 1 applied and verified 2026-12-02. Slice 2 backend half applied
 and verified 2026-12-09 (see [`verification.md`](./verification.md)). Slice 2
-client/revoke steps, Slice 3, and Slice 4 pending.
+client/revoke steps and Slice 3 pending. Slice 4 closed 2026-12-09 by deleting
+the function instead of authenticating it.
 
 Slice 2 was split on 2026-12-09 because a production build is still running the
 old client (see `specs/roadmap.md` → production runtime). Steps that need a new
@@ -82,14 +83,15 @@ would break every guest query.
 15. Verify: public URL no longer resolves; member sees a host-sent image;
     member upload is denied; admin upload/send works.
 
-### Slice 4 — reconciler authentication
+### Slice 4 — reconciler authentication (closed 2026-12-09)
 
-16. Add a `RECONCILE_SECRET` header check to
-    `livekit-reconcile-recordings` (constant-time compare).
-17. Update the pg_cron job to send the header from Vault; redeploy the function
-    in the same step.
-18. Verify: unauthenticated/wrong-secret call is rejected; cron run still
-    finalizes rows.
+16. ~~Add a `RECONCILE_SECRET` header check.~~ Dropped: the function was retired
+    instead. It never ran under cron, no row was stuck, and an unauthenticated
+    service-role endpoint was the bigger exposure.
+17. The cron job was already removed on 2026-12-07.
+18. Verify: the deployed endpoint now returns 410 and does no work; the repo
+    source and `config.toml` block are gone; recovery is the SQL runbook in
+    `specs/features/recording-reliability/INDEX.md`.
 
 ## Gates
 
@@ -98,7 +100,7 @@ would break every guest query.
   Steps 7 and 9 wait for a published build.
 - Slice 3: confirm signed-URL rendering on the existing chat image path, and do
   not flip the bucket until a build that stores paths is live.
-- Slice 4: schedule a deploy window for the function + cron pair.
+- Slice 4: closed 2026-12-09 — function retired, no secret to deploy.
 - Stop before any step that would change observed guest behavior beyond the
   frame.
 
@@ -107,7 +109,7 @@ would break every guest query.
 - `supabase/migrations/2026120212*.sql`, `supabase/migrations/20261209*.sql`
 - `supabase/functions/livekit-close-room/index.ts`
 - `supabase/functions/livekit-token/index.ts` (Slice 2)
-- `supabase/functions/livekit-reconcile-recordings/index.ts` (Slice 4)
+- `supabase/functions/livekit-reconcile-recordings/` (removal, Slice 4)
 - `supabase/config.toml`
 - `supabase/functions/get-recording-url/` (removal)
 - `app/(tabs)/podcast.tsx`, `constants/podcast.ts`, `lib/podcast.ts` (Slice 2)
