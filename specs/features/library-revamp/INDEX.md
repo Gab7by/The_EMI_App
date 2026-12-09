@@ -4,10 +4,11 @@
   Android-QA'd 2026-12-02 (A/C/D/E pass; the track-switch seek desync was fixed
   2026-12-02, so section B needs one re-run; iOS and Step 7 pending); L-6
   implemented and deployed (Android QA 4/6 rows; the live over-cap run is
-  pending); L-7 implemented and Android-QA'd 3/4 (rotation test pending); L-5,
-  L-8+ later.
+  pending); L-7 implemented and Android-QA'd 3/4 (rotation test pending); L-8
+  framed and planned 2026-12-09 (label + order for recording parts), awaiting
+  approval; L-5 and L-9+ later.
 - **Phase:** Phase 11 — Library Revamp (`specs/roadmap.md`)
-- **Index updated:** 2026-12-02
+- **Index updated:** 2026-12-09
 
 ## Mini features
 
@@ -20,6 +21,7 @@
 | L-5 | Additional features | Planned (later; out of scope for now) |
 | L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard (3 h + slack) and file-size guard (≥ 4,000 B/s) so a healed value is never one the media cannot hold; cap finalize fix (ns→s) deployed, so the webhook finalizes and rotates at the 3 h egress cap; 79 rows stay honest `null`. Triad: [`recording-finalization/`](./recording-finalization/) | Implemented and deployed (2026-11-27); Android QA 2026-12-02 (4/6); live over-cap run pending |
 | L-7 | Media format upgrade — Ogg/Opus → AAC in an MP4 container so iOS gets an exact timeline and the seek/duration hacks can go; steps 1–5 shipped and deployed (AAC egress, per-format heal guard, client trust matrix confirmed, and the egress filename fix: extensionless filepath + `file_path` from LiveKit's reported filename, with 3 legacy `.m4a` rows healed to `.m4a.mp4`). Android QA 2026-12-02: AAC accurate, legacy Ogg plays, roles preserved; the >3 h rotation row is pending | Implemented (2026-11-27, filename fix 2026-12-01); Android QA 3/4 |
+| L-8 | Recording parts in the library — label each rotated part (`Part 1 of 2`), order a session's parts adjacent and ascending by start time, and let Next/auto-advance continue into the following part; client-only, pagination and downloads untouched. Triad: [`recording-parts/`](./recording-parts/) | Framed and planned 2026-12-09; awaiting approval |
 
 ## Notes
 
@@ -43,6 +45,12 @@
   the list: Android's player reports a correct Ogg duration, iOS shows `—:—`
   instead of AVFoundation's estimate, and the list stays database-only.
 - Entry-point placement/polish details belong to L-3 (library UI).
+- L-8 (2026-12-09) keeps one card per recording file and does not group parts:
+  it labels them, puts a session's parts adjacent in ascending start order, and
+  lets the existing Next/auto-advance walk into the next part. Display numbering
+  is derived from `started_at`, because 15 historic sessions number every row 1.
+  Pagination is untouched, and the accepted gap is that a session split across a
+  page shows no part count until "Load more".
 
 ## Promotion rules
 

@@ -24,6 +24,7 @@ import { playbackProgress, resolveTrustedDuration } from '@/lib/recording-playba
 import { canUseSermonPlayer } from '@/lib/recording-access'
 import { deleteRecording, getRecordings, toggleRecordingPublish } from '@/lib/recording'
 import { useAuthStore } from '@/store/authStore'
+import { arrangeRecordingParts } from '@/lib/recording-parts'
 import type { Book } from '@/types/book-types'
 import type { Recording } from '@/types/podcast-types'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
@@ -129,9 +130,20 @@ export default function LibraryScreen() {
     // mini bar is visible.
 
     const filteredRecordings = useMemo(() => {
+        // A session that outgrew the three-hour egress cap is stored as several
+        // `podcast_recordings` rows; put a session's parts adjacent and in order
+        // before filtering, so part labels and the playback queue stay coherent.
+        const arranged = arrangeRecordingParts(recordings).map((part) => ({
+            ...part.recording,
+            display_part: part.partNumber,
+            part_count: part.partCount,
+        }))
+
         const query = searchQuery.trim().toLowerCase()
-        return recordings.filter((recording) => {
-            const matchesSearch = !query || [recording.podcast_title, recording.playlist]
+        if (!query) return arranged
+
+        return arranged.filter((recording) => {
+            const matchesSearch = [recording.podcast_title, recording.playlist]
                 .filter(Boolean)
                 .some((value) => value!.toLowerCase().includes(query))
             return matchesSearch

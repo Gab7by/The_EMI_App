@@ -205,4 +205,8 @@ export type Recording = {
   playlist?: string
   /** The live session's background image, reused as this recording's artwork. Null for older sessions that never had one set. */
   coverImageUrl?: string | null
+  /** Display-only part number derived by `lib/recording-parts.ts` (start order within the session). Never persisted. */
+  display_part?: number
+  /** Display-only count of parts for this session in the current list view. Never persisted. */
+  part_count?: number
 }

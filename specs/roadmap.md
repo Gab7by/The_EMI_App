@@ -242,7 +242,8 @@ L-4 passes A/C/D/E; the seek desync found when switching tracks was fixed
 2026-12-02 and section B needs one re-run (iOS and Step 7 pending); L-6 passes
 4 of 6 rows (live over-cap run pending); L-7 passes 3 of 4 (rotation ran but
 mis-numbered the next part — defect found 2026-12-07, fixed and deployed
-2026-12-09, needs one over-cap re-run).
+2026-12-09, needs one over-cap re-run); L-8 implemented 2026-12-09 (recordings
+parts now labelled and ordered, device QA pending).
 **Depends on:** Phase 10 (done)
 
 ### Problem

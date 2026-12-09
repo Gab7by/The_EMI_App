@@ -2,6 +2,7 @@ import { useRecordingDownload } from '@/hooks/useRecordingDownload'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { formatDuration, formatRecordingDate } from '@/lib/formatters'
 import { getPlaylistColor } from '@/lib/recording-ui'
+import { recordingContinuation, recordingPartLabel } from '@/lib/recording-parts'
 import { type Recording } from '@/types/podcast-types'
 import { Image } from 'expo-image'
 import { Check, Globe, GlobeOff, Pause, Play, Trash2, Lock } from 'lucide-react-native'
@@ -40,6 +41,10 @@ function RecordingItem({
     onDelete,
 }: RecordingItemProps) {
     const playlistColor = getPlaylistColor(recording.playlist)
+    const partNumber = recording.display_part ?? 1
+    const partCount = recording.part_count ?? 1
+    const partLabel = partCount > 1 ? recordingPartLabel(partNumber, partCount) : null
+    const continuation = partCount > 1 ? recordingContinuation(partNumber, partCount) : null
     const isGuest = useAuthStore(state => state.authStatus === 'guest')
     const joinMenorah = useJoinMenorah()
     const handlePress = () => {
@@ -139,6 +144,21 @@ function RecordingItem({
                             <Text className="text-[9px] font-semibold" style={{ color: playlistColor }}>
                                 {recording.playlist}
                             </Text>
+                        </View>
+                    ) : null}
+
+                    {partLabel ? (
+                        <View className="mt-1.5 flex-row items-center gap-2">
+                            <View className="self-start rounded-full px-2 py-[3px]" style={{ backgroundColor: '#8FA39622' }}>
+                                <Text className="text-[9px] font-semibold" style={{ color: '#8FA396' }}>
+                                    {partLabel}
+                                </Text>
+                            </View>
+                            {continuation ? (
+                                <Text className="text-[9px] text-[#8FA396]" numberOfLines={1}>
+                                    {continuation}
+                                </Text>
+                            ) : null}
                         </View>
                     ) : null}
                 </View>

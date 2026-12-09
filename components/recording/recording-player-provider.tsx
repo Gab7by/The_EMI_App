@@ -5,6 +5,7 @@ import {
 import { getRecordingSignedUrl } from '@/lib/recording'
 import { cacheRecordingInBackground, getLocalPlaybackUri } from '@/lib/recording-downloads'
 import { canUseSermonPlayer, shouldTearDownSession } from '@/lib/recording-access'
+import { recordingDisplayTitle } from '@/lib/recording-parts'
 import {
     isLivePodcastRoute,
     shouldBlockResume,
@@ -32,7 +33,11 @@ const LOCK_SCREEN_OPTIONS = {
 }
 
 const toLockScreenMetadata = (recording: Recording): AudioMetadata => ({
-    title: recording.podcast_title || 'Sermon recording',
+    title: recordingDisplayTitle(
+        recording.podcast_title || 'Sermon recording',
+        recording.display_part,
+        recording.part_count
+    ),
     artist: 'The Menorah',
     albumTitle: recording.playlist ?? undefined,
     artworkUrl: recording.coverImageUrl ?? undefined,
