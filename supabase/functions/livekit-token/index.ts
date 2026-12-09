@@ -63,7 +63,7 @@ serve(async (req) => {
     // This shows correctly in LiveKit's participant list
     let podcastQuery = supabase
       .from('live_podcasts')
-      .select('id, host_id, status, livekit_room_name')
+      .select('id, host_id, status, is_public, livekit_room_name')
       .eq('livekit_room_name', roomName)
 
     if (podcastId) {
@@ -89,6 +89,16 @@ serve(async (req) => {
     if (isHost && podcast.host_id !== user.id) {
       return new Response(
         JSON.stringify({ error: 'Only the podcast host can join as host' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // `is_public` governs access; `is_unlisted` only hides a session from the
+    // feed. A non-host may join an unlisted (public) session by link, but a
+    // private session is host-only. Guests never reach this point (no auth).
+    if (!isHost && podcast.is_public !== true) {
+      return new Response(
+        JSON.stringify({ error: 'This session is private' }),
         { status: 403, headers: { 'Content-Type': 'application/json' } }
       )
     }

@@ -1,7 +1,12 @@
 # Plan — Security Remediation (Batch A)
 
-**Status:** Slice 1 applied and verified 2026-12-02 (see
-[`verification.md`](./verification.md)). Slices 2–4 pending.
+**Status:** Slice 1 applied and verified 2026-12-02. Slice 2 backend half applied
+and verified 2026-12-09 (see [`verification.md`](./verification.md)). Slice 2
+client/revoke steps, Slice 3, and Slice 4 pending.
+
+Slice 2 was split on 2026-12-09 because a production build is still running the
+old client (see `specs/roadmap.md` → production runtime). Steps that need a new
+build before they can land safely are marked **deferred**.
 
 ## Approach
 
@@ -47,15 +52,25 @@ live-join flow unnecessarily.
 
 ### Slice 2 — guest/visibility (needs client first)
 
-7. Client: guest podcast query uses an explicit safe column list (no
-   `livekit_room_name`), and `PODCAST_SELECT` stops selecting `profiles.role`.
-8. Migration: split the `live_podcasts` SELECT policy into anon (public +
-   listed + live) and authenticated (public + live, plus own host rows).
-9. Migration: revoke `livekit_room_name` SELECT from `anon`.
-10. `livekit-token` + `join.tsx`: non-host requires `is_public = true`
-    (unlisted allowed); host always allowed.
+Backend half done 2026-12-09. Steps 7 and 9 are deferred: production still runs
+the old client, which selects `*`, so an anon revoke of `livekit_room_name`
+would break every guest query.
+
+7. **Deferred** — Client: guest podcast query uses an explicit safe column list
+   (no `livekit_room_name`), and `PODCAST_SELECT` stops selecting
+   `profiles.role`.
+8. **Done 2026-12-09.** Migration: split the `live_podcasts` SELECT policy into
+   anon (public + listed + live) and authenticated (public + live, plus own host
+   rows).
+9. **Deferred** — Migration: revoke `livekit_room_name` SELECT from `anon`. Must
+   follow step 7 in a published build.
+10. **Done 2026-12-09.** `livekit-token`: non-host requires `is_public = true`
+    (unlisted allowed); host always allowed. No client change was needed —
+    `join.tsx` already surfaces the function's error message.
 11. Verify: anon sees listed only and no room name; member sees listed and can
     join an unlisted link; non-host token denied for `is_public = false`.
+    Partially done 2026-12-09 for the policy and token rules; the "no room name"
+    assertion stays open until step 9.
 
 ### Slice 3 — chat images (client + storage)
 
@@ -79,15 +94,17 @@ live-join flow unnecessarily.
 ## Gates
 
 - Slice 1: approved 2026-12-02.
-- Slice 2: client OTA must be published and confirmed before step 9.
-- Slice 3: confirm signed-URL rendering on the existing chat image path.
+- Slice 2: approved 2026-12-09 for the backend half only (steps 8 and 10).
+  Steps 7 and 9 wait for a published build.
+- Slice 3: confirm signed-URL rendering on the existing chat image path, and do
+  not flip the bucket until a build that stores paths is live.
 - Slice 4: schedule a deploy window for the function + cron pair.
 - Stop before any step that would change observed guest behavior beyond the
   frame.
 
 ## File allowlist
 
-- `supabase/migrations/2026120212*.sql`
+- `supabase/migrations/2026120212*.sql`, `supabase/migrations/20261209*.sql`
 - `supabase/functions/livekit-close-room/index.ts`
 - `supabase/functions/livekit-token/index.ts` (Slice 2)
 - `supabase/functions/livekit-reconcile-recordings/index.ts` (Slice 4)

@@ -1,6 +1,7 @@
 # Verification — Security Remediation (Batch A)
 
-**Status:** Slice 1 complete and verified 2026-12-02. Slices 2–4 not started.
+**Status:** Slice 1 complete and verified 2026-12-02. Slice 2 backend half applied
+and verified 2026-12-09. Slice 2 client/revokes, Slice 3, and Slice 4 not started.
 **Plan:** [`plan.md`](./plan.md) · **Frame:** [`frame.md`](./frame.md)
 
 ## Slice 1 — applied
@@ -22,6 +23,22 @@ Config: the `get-recording-url` block and directory were removed, the duplicate
 `livekit-egress-ended` block was removed, `livekit-close-room` was added with
 `verify_jwt = true`, and `share-redirect` was aligned to the deployed
 `verify_jwt = false`.
+
+## Slice 2 — backend half applied 2026-12-09
+
+Split so that nothing requires a new client build. Production still runs the
+build of 2026-10-21/22, whose queries select `*`, so the column revokes in
+steps 7 and 9 of the plan stay deferred.
+
+| Repo migration | Remote version | Effect |
+|---|---|---|
+| `20261209120000_slice2_guest_visibility.sql` | `20261209113853` | Drops `"Anyone can read public live podcasts"` and creates three SELECT policies on `public.live_podcasts`: anon `is_public AND NOT is_unlisted AND status = 'live'`; authenticated `is_public AND status = 'live'`; authenticated `host_id = auth.uid()`. `"Anyone can read ended podcasts"` is untouched. |
+| `20261209121000_repair_rotated_recording_part.sql` | `20261209113934` | Sets `part_number = 2` on the cap-rotated recording `ec750da9-…` (see `specs/features/recording-reliability/INDEX.md`). Guarded by podcast id and `part_number = 1`. |
+
+Edge function: `livekit-token` redeployed as version 15 with `verify_jwt = true`.
+It now selects `is_public` and rejects a non-host with 403 when
+`is_public !== true`, so a private session is host-only while an unlisted public
+session still opens by link. Guests never reach the function (no JWT).
 
 ## Evidence
 
@@ -98,6 +115,31 @@ delete a live room; covered by the manual QA row below.
   shared links before they have a session).
 - The 14 blocks in `config.toml` now match the 14 deployed functions.
 
+### S2 — live_podcasts visibility matrix
+
+Rolled-back simulations (`set local role`, JWT claims via
+`request.jwt.claims`), one unlisted-public row and one private row temporarily
+flipped to `status = 'live'` inside the transaction:
+
+| Role | Row | Visible |
+|---|---|---|
+| anon | unlisted, public, live | 0 |
+| member | unlisted, public, live | 1 |
+| host | unlisted, public, live | 1 |
+| anon | private, live | 0 |
+| member | private, live | 0 |
+| host | private, live | 1 |
+| anon | unlisted, ended | 1 |
+
+The last row confirms `"Anyone can read ended podcasts"` still governs ended
+sessions, so library and guest recording metadata are unchanged.
+
+`livekit-token` version 15 was verified from its deployed source: the select
+list contains `is_public` and the `This session is private` rejection is present.
+The 403 path was not exercised against a live room, because that needs a real
+private session and a member join; it is a one-line predicate over a column
+already covered by the policy matrix above.
+
 ## Automated checks
 
 | Check | Result |
@@ -105,6 +147,10 @@ delete a live room; covered by the manual QA row below.
 | `npm run typecheck` | Pass |
 | `npm test -- --runInBand` | 13 suites, 132 tests, all pass |
 | `npm run lint` | 0 errors, 32 pre-existing warnings |
+
+Re-run 2026-12-09 after the Slice 2 migration and the three edge function
+changes. No client or app code changed in that step, so the counts are identical
+(13 suites, 132 tests).
 
 ## Manual QA — open
 
@@ -117,6 +163,10 @@ confirmed on device at the next session:
 - [ ] Host ends a live session (the close-room path) without a 403.
 - [ ] Member joins a live session and sends a text message.
 - [ ] Member profile name/avatar update still saves.
+- [ ] Guest feed shows listed public live sessions only, and an unlisted live
+      session does not appear.
+- [ ] Member opens an unlisted public live session from a link.
+- [ ] Non-host member is refused a private live session; the host can open it.
 
 ## Notes
 
@@ -151,3 +201,10 @@ Each migration carries its rollback SQL in its header comment. To revert Slice 1
 
 Rollback of the grants restores the self-promotion hole, so any revert should be
 a new, reviewed migration rather than an operational shortcut.
+
+Slice 2 backend half reverts by a new migration that drops the three policies
+created on 2026-12-09 and recreates
+`"Anyone can read public live podcasts"` (`is_public = true and status = 'live'`
+for `anon, authenticated`), plus redeploying `livekit-token` without the
+`is_public` check. The data repair reverts with the `update … set part_number = 1`
+statement in its header comment; both are idempotent and no row is deleted.

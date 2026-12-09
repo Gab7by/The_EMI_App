@@ -187,9 +187,9 @@ Tracked in `specs/features/recording-reliability/INDEX.md`.
 | Mini feature | Scope | Status |
 |---|---|---|
 | MF-1 | Treat `EGRESS_LIMIT_REACHED` as terminal; finalize row instead of returning 502 | Implemented (2026-11-22) |
-| MF-2 | Egress lifecycle and rotation: `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap — **Implemented (2026-11-22)** |
+| MF-2 | Egress lifecycle and rotation: `egress_ended` webhook, stop-all at session end, unique `egress_id` index, `part_number` labels, rotation on cap — **Implemented (2026-11-22); rotation defect found 2026-12-07 (inserted part 1), fixed and deployed 2026-12-09** |
 | MF-3 | Host control authorization and routing: host-only authorization for `livekit-stop-recording` (strict; admins not allowed); session-aware routing (card + admin-screen redirect) — **Implemented (2026-11-22)** |
-| MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22) |
+| MF-4 | Reconciliation of stuck recording rows and duration backfill — `livekit-reconcile-recordings` (v6) runs via cron every 10 min | Implemented (2026-11-22); **cron removed 2026-12-07 (never ran); function unscheduled pending Slice 4 secret** |
 
 Mini-feature rule: small items are implemented directly and recorded complete in
 the phase `INDEX.md`; only items that grow into large features receive their own
@@ -221,6 +221,18 @@ Phase 10 shipped the serial MFs (MF-1–MF-4, 2026-11-22); the webhook-driven
 rotation remains the decided path. See the general "Open Decisions" section in
 `specs/roadmap.md` for the full record.
 
+**Defect found 2026-12-07, fixed 2026-12-09.** Rotation started the next egress
+but labelled it part 1. `.order('part_number.desc')` is invalid postgrest-js — it
+sends `part_number.desc.asc`, the query errors, the error is ignored, and `?? 0`
+computes part 1. On 2026-12-04 the cap webhook created `ec750da9-…` as part 1
+nine seconds after part 1 ended; no client start call occurred.
+`livekit-start-recording` also hardcoded part 1, so a manual stop/restart in one
+session repeated the same collision. Both now read `max(part_number) + 1` and
+fail loudly on a lookup error (`livekit-egress-ended` v6,
+`livekit-start-recording` v20). The rotated row was repaired to part 2. The
+library still does not read `part_number`, so parts surface as separate
+recordings.
+
 ---
 
 ## Phase 11 — Library Revamp (Next)
@@ -228,7 +240,9 @@ rotation remains the decided path. See the general "Open Decisions" section in
 **Status:** In progress — L-1, L-2, L-3 done. Android device QA ran 2026-12-02:
 L-4 passes A/C/D/E; the seek desync found when switching tracks was fixed
 2026-12-02 and section B needs one re-run (iOS and Step 7 pending); L-6 passes
-4 of 6 rows (live over-cap run pending); L-7 passes 3 of 4 (rotation pending).
+4 of 6 rows (live over-cap run pending); L-7 passes 3 of 4 (rotation ran but
+mis-numbered the next part — defect found 2026-12-07, fixed and deployed
+2026-12-09, needs one over-cap re-run).
 **Depends on:** Phase 10 (done)
 
 ### Problem
@@ -298,9 +312,12 @@ cache, and drops cached book links. Section B of the L-4 matrix needs a device
 re-run.
 **Security remediation (Batch A) started 2026-12-02:** Slice 1 (backend-only
 access control: profiles privilege escalation, live-chat spoofing, recordings
-storage read, close-room binding, config hygiene) is applied and verified in
-[`security-remediation/`](./features/security-remediation/). Slices 2–4 wait on
-client OTA and deploy windows.
+storage read, close-room binding, config hygiene) is applied and verified, and
+the Slice 2 backend half (guest/member/host `live_podcasts` visibility plus the
+private-session token rule) landed 2026-12-09 in
+[`security-remediation/`](./features/security-remediation/). The remaining Slice
+2 revokes, Slice 3, and Slice 4 wait on a new production build and a deploy
+window.
 **Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
 
 ### Problem
@@ -348,9 +365,11 @@ Cross-cutting hardening recorded in
   live session, recording objects are readable only when published and ended
   (plus admins), `livekit-close-room` requires the podcast's own room name, and
   `config.toml` matches the deployed functions.
-- **Slice 2 — guest visibility.** Anon `live_podcasts` policy and the token/join
-  visibility rule; the client ships an explicit column list before anon loses
-  `livekit_room_name`.
+- **Slice 2 — backend half applied 2026-12-09.** Anon sees listed public live
+  sessions only; authenticated members keep unlisted public sessions; hosts read
+  their own rows; `livekit-token` refuses a non-host on a private session. Still
+  deferred until a new production build exists: the explicit guest column list,
+  the anon `livekit_room_name` revoke, and the anon `profiles.role` revoke.
 - **Slice 3 — chat images.** Private bucket, admin-only upload, participant read,
   signed URLs.
 - **Slice 4 — reconciler secret.** `livekit-reconcile-recordings` gets an internal
@@ -393,6 +412,11 @@ Options previously considered:
 2. Stop at the cap, no rotation.
 3. App-side timer rotation.
 4. HLS — 12-hour limit; explored and not chosen.
+
+Rotation behaviour itself is still unchanged: the 10,800 s egress cap rotates
+once and the restarted segment runs unrotated. Only the `part_number` labelling
+was fixed (2026-12-09); how a rotated session ends, and whether parts are grouped
+in the library, remain undecided.
 
 ---
 
