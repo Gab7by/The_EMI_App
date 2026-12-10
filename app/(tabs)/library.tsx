@@ -22,7 +22,7 @@ import {
 } from '@/lib/library-sections'
 import { playbackProgress, resolveTrustedDuration } from '@/lib/recording-playback'
 import { canUseSermonPlayer } from '@/lib/recording-access'
-import { deleteRecording, getRecordings, toggleRecordingPublish } from '@/lib/recording'
+import { deleteRecording, getRecordings, searchRecordings, toggleRecordingPublish } from '@/lib/recording'
 import { useAuthStore } from '@/store/authStore'
 import { arrangeRecordingParts } from '@/lib/recording-parts'
 import type { Book } from '@/types/book-types'
@@ -31,12 +31,15 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { AlertCircle, BookOpen, Plus, Upload } from 'lucide-react-native'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const USER_PAGE_SIZE = 15
 const ADMIN_PAGE_SIZE = 20
+
+/** Stable empty array so an empty search result does not recompute the list. */
+const EMPTY_RECORDINGS: Recording[] = []
 
 /** Three muted rows that match the real book card, so loading does not flash
  * a single spinner in the middle of an otherwise full screen. */
@@ -66,6 +69,7 @@ export default function LibraryScreen() {
     const [section, setSection] = useState<LibrarySection>(DEFAULT_LIBRARY_SECTION)
     const [previousSection, setPreviousSection] = useState<LibrarySection>(DEFAULT_LIBRARY_SECTION)
     const [searchQuery, setSearchQuery] = useState('')
+    const [debouncedSearch, setDebouncedSearch] = useState('')
 
     const [bibleBookId, setBibleBookId] = useState<string | null>(null)
     const [bibleChapter, setBibleChapter] = useState<number | null>(null)
@@ -104,6 +108,27 @@ export default function LibraryScreen() {
         staleTime: 5 * 60 * 1000,
     })
 
+    // Server-side search: debounce typing so the database is not queried on
+    // every keystroke. The RPC caps matching sessions and returns every part of
+    // each match, so recordings beyond the loaded browse page are reachable.
+    useEffect(() => {
+        const term = searchQuery.trim()
+        if (!term) {
+            setDebouncedSearch('')
+            return
+        }
+        const timer = setTimeout(() => setDebouncedSearch(term), 350)
+        return () => clearTimeout(timer)
+    }, [searchQuery])
+
+    const isSearching = debouncedSearch.length > 0
+    const searchResultsQuery = useQuery({
+        queryKey: ['recordings', 'search', debouncedSearch],
+        queryFn: () => searchRecordings(debouncedSearch),
+        enabled: isSearching,
+        staleTime: 60 * 1000,
+    })
+
     const {
         loadRecording,
         togglePlayPause,
@@ -129,26 +154,28 @@ export default function LibraryScreen() {
     // cleared on Stop; this screen only decides whether the full player or the
     // mini bar is visible.
 
-    const filteredRecordings = useMemo(() => {
-        // A session that outgrew the three-hour egress cap is stored as several
-        // `podcast_recordings` rows; put a session's parts adjacent and in order
-        // before filtering, so part labels and the playback queue stay coherent.
-        const arranged = arrangeRecordingParts(recordings).map((part) => ({
-            ...part.recording,
-            display_part: part.partNumber,
-            part_count: part.partCount,
-        }))
+    // Search results come from the database and are already scoped by RLS;
+    // browsing still uses the paged list. Both go through the part arranger so
+    // a multi-part session stays adjacent and labelled either way.
+    const activeRecordings = isSearching
+        ? searchResultsQuery.data ?? EMPTY_RECORDINGS
+        : recordings
+    const filteredRecordings = useMemo(
+        () =>
+            arrangeRecordingParts(activeRecordings).map((part) => ({
+                ...part.recording,
+                display_part: part.partNumber,
+                part_count: part.partCount,
+            })),
+        [activeRecordings]
+    )
 
-        const query = searchQuery.trim().toLowerCase()
-        if (!query) return arranged
-
-        return arranged.filter((recording) => {
-            const matchesSearch = [recording.podcast_title, recording.playlist]
-                .filter(Boolean)
-                .some((value) => value!.toLowerCase().includes(query))
-            return matchesSearch
-        })
-    }, [recordings, searchQuery])
+    const listLoading = isSearching ? searchResultsQuery.isLoading : isLoading
+    const listError = isSearching ? searchResultsQuery.isError : isRecordingsError
+    const retryList = () => {
+        if (isSearching) void searchResultsQuery.refetch()
+        else void refetch()
+    }
 
     const handleSectionChange = useCallback((next: LibrarySection) => {
         if (next === section) return
@@ -335,7 +362,7 @@ export default function LibraryScreen() {
                             <>
                                 <View className="mb-3 flex-row items-center justify-between">
                                     <Text className="text-[15px] font-bold text-[#D7FF00]">Sermons</Text>
-                                    {!isLoading && !isRecordingsError ? (
+                                    {!listLoading && !listError ? (
                                         <Text className="text-[11px] text-[#8FA396]">
                                             {filteredRecordings.length}{' '}
                                             {filteredRecordings.length === 1 ? 'recording' : 'recordings'}
@@ -354,6 +381,15 @@ export default function LibraryScreen() {
                                         returnKeyType="search"
                                         accessibilityLabel="Search sermons"
                                     />
+                                    {searchQuery.trim() &&
+                                    (searchResultsQuery.isFetching ||
+                                        searchQuery.trim() !== debouncedSearch) ? (
+                                        <ActivityIndicator
+                                            size="small"
+                                            color="#8FA396"
+                                            style={{ marginRight: 6 }}
+                                        />
+                                    ) : null}
                                     {searchQuery ? (
                                         <PressableScale
                                             onPress={() => setSearchQuery('')}
@@ -367,12 +403,12 @@ export default function LibraryScreen() {
                                     ) : null}
                                 </View>
 
-                                {isLoading ? (
+                                {listLoading ? (
                                     <View className="flex-1 items-center justify-center gap-3">
                                         <ActivityIndicator size="small" color="#D7FF00" />
                                         <Text className="text-[13px] text-[#8FA396]">Loading recordings...</Text>
                                     </View>
-                                ) : isRecordingsError ? (
+                                ) : listError ? (
                                     <View className="flex-1 items-center justify-center px-8 pb-10">
                                         <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-[#F3523C]/12">
                                             <AlertCircle size={28} color="#FF8A7A" />
@@ -384,7 +420,7 @@ export default function LibraryScreen() {
                                             Check your connection and try again.
                                         </Text>
                                         <PressableScale
-                                            onPress={() => refetch()}
+                                            onPress={retryList}
                                             haptic="medium"
                                             accessibilityRole="button"
                                             accessibilityLabel="Retry loading sermons"
@@ -413,8 +449,8 @@ export default function LibraryScreen() {
                                         contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
                                         refreshControl={
                                             <RefreshControl
-                                                refreshing={isRefetching}
-                                                onRefresh={refetch}
+                                                refreshing={isSearching ? searchResultsQuery.isFetching : isRefetching}
+                                                onRefresh={retryList}
                                                 tintColor="#D7FF00"
                                             />
                                         }
@@ -436,7 +472,7 @@ export default function LibraryScreen() {
                                             />
                                         ))}
 
-                                        {hasMore && (
+                                        {!isSearching && hasMore && (
                                             <PressableScale
                                                 onPress={handleLoadMore}
                                                 disabled={isLoadingMore}
