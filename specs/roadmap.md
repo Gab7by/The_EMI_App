@@ -32,6 +32,22 @@ planned after it.
 | 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
 
+## Current Production Build
+
+| Field | Value |
+|---|---|
+| Build | `4f8c13a4-bb7b-49ac-bf3f-09a01393394b` (2026-12-10) |
+| Profile / environment | `production` / EAS `production` |
+| Version | 1.0.0 (versionCode **11**, auto-incremented from 10) |
+| Runtime | `82e1f4811f102b56c67b9791dd46e66dae82d785` |
+| Commit | `754cb24` (`phase-12-library-ui-ux-bible-versioning`) |
+| Artifact | AAB `7tF_2qh3smawM5Ud4cccRpn8FIeXgeZfkFJskc6OWM4` |
+| Status | Built; **not submitted** — Play Console upload is manual |
+
+The previous production build was `7467505` at runtime `0bebfda5…`. The new
+fingerprint means this release cannot be delivered by OTA to the older
+production client, and a new OTA channel baseline starts with this build.
+
 ## Delivered Phases
 
 ### Phase 0 — Foundation And Design System
