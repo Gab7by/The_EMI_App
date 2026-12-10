@@ -49,9 +49,12 @@ page only showed a "coming soon" alert. The app is now published on Google Play
 
 ## Rollout
 
-Client-only JavaScript. OTA-compatible with the current preview runtime
-`0419f5fedc0eeac5af73b44e0fd74c530e35ed40`; no new build needed. Production
-receives it with the next production build/OTA that matches its runtime.
+Client-only JavaScript. Published to the Android preview channel on 2026-12-10
+— group `40c891b8-ae9c-4c01-aedb-407ca0d87867`, update
+`01a2604b-8d41-711a-9b45-b8ebbddd9c38`, runtime
+`0419f5fedc0eeac5af73b44e0fd74c530e35ed40`, commit `372f03e`. No new build
+needed. Production receives it with the next production build/OTA that matches
+its runtime.
 
 ## Rollback
 
