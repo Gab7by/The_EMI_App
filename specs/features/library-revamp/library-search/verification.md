@@ -1,7 +1,8 @@
 # Verification — Server-Side Library Search
 
 - **Status:** Implemented 2026-12-10; access verified against the live database;
-  manual device QA pending.
+  Android device QA passed 2026-12-10 on the preview build (runtime
+  `0419f5fe…`). iOS not run.
 - **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md) ·
   **Research:** [`investigation.md`](./investigation.md)
 
@@ -72,18 +73,18 @@ functions, leaked-password protection) predate this change.
 | `npm run lint` | 0 errors (32 pre-existing warnings) |
 | `eas` / runtime | No native, config, or dependency change; OTA-compatible |
 
-## Manual QA — pending device (Android)
+## Manual QA — Android, passed 2026-12-10
 
-- [ ] Member: search a title that is not on the first loaded page; it appears.
-- [ ] Member: an unpublished recording never appears in search.
-- [ ] Admin: an unpublished recording appears with its publish/delete controls.
-- [ ] Guest: search results are visible; tapping still opens the join prompt.
-- [ ] Typing `%` or `_` yields no accidental matches.
-- [ ] A multi-part session found by search shows `Part n of N` and plays in order.
-- [ ] "Load more" while searching appends the next matching sessions without
+- [x] Member: search a title that is not on the first loaded page; it appears.
+- [x] Member: an unpublished recording never appears in search.
+- [x] Admin: an unpublished recording appears with its publish/delete controls.
+- [x] Guest: search results are visible; tapping still opens the join prompt.
+- [x] Typing `%` or `_` yields no accidental matches.
+- [x] A multi-part session found by search shows `Part n of N` and plays in order.
+- [x] "Load more" while searching appends the next matching sessions without
       duplicates or a split part.
-- [ ] Clearing search restores the browse list and its own "Load more".
-- [ ] Result count matches the number of cards shown.
+- [x] Clearing search restores the browse list and its own "Load more".
+- [x] Result count matches the number of cards shown.
 
 ## Known limits (accepted)
 

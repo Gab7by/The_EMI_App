@@ -27,7 +27,7 @@ planned after it.
 | 8 | Security and data hygiene | Done, close-out folded into Phase 13 | 2026-10-18 → 2026-10-26 |
 | 9 | Spec-driven foundation and quality | Done | 2026-11-22 |
 | 10 | Recording reliability | Done (serial MFs MF-1–MF-4) | 2026-11-22 → |
-| 11 | Library revamp | In progress — Android QA run 2026-12-02; seek desync fixed 2026-12-02 (section B re-run + iOS + over-cap run open) | — |
+| 11 | Library revamp | In progress — Android QA 2026-12-10: L-4 A–E, L-6 5/6, L-7 4/4, L-8, L-9 pass; iOS and L-5 remain | — |
 | 12 | Library UI/UX and Bible Versioning | In progress — Android QA run 2026-12-02 (iOS, guest, and D-2 sign-out leak fixed 2026-12-02) | — |
 | 13 | Data, storage, and close-out cleanup | Planned (later) | — |
 | — | Additional features | Planned (later) | — |
@@ -235,16 +235,15 @@ recordings.
 
 ---
 
-## Phase 11 — Library Revamp (Next)
+## Phase 11 — Library Revamp (In Progress)
 
-**Status:** In progress — L-1, L-2, L-3 done. Android device QA ran 2026-12-02:
-L-4 passes A/C/D/E; the seek desync found when switching tracks was fixed
-2026-12-02 and section B needs one re-run (iOS and Step 7 pending); L-6 passes
-4 of 6 rows (live over-cap run pending); L-7 passes 3 of 4 (rotation ran but
-mis-numbered the next part — defect found 2026-12-07, fixed and deployed
-2026-12-09, needs one over-cap re-run); L-8 implemented 2026-12-09 and
+**Status:** In progress — L-1–L-3 done. Android device QA: L-4 passes A–E
+(section B re-run 2026-12-10); L-6 passes 5 of 6 rows (live over-cap run
+2026-12-10); L-7 passes 4 of 4 (over-cap rotation 2026-12-10 — the mis-numbered
+part defect found 2026-12-07 was fixed and deployed 2026-12-09); L-8
 Android-QA'd 2026-12-10 (parts labelled, ordered, and shown in the detail
-player); L-9 implemented 2026-12-10 (server-side library search via an RPC).
+player); L-9 Android-QA'd 2026-12-10 (server-side search with session paging).
+Remaining before the phase closes: the iOS pass (L-4, L-6, L-7) and L-5.
 **Depends on:** Phase 10 (done)
 
 ### Problem
@@ -261,12 +260,12 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 | L-1 | Reuse the Bible already present in the podcast experience inside the library — reuse of `components/podcast/bibleReader.tsx` via a header entry point; entry-point/polish work is L-3/L-4 — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-2 | PDF books (admin upload + Library list/open PDF, `react-native-pdf-jsi`) — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
 | L-3 | Library UI changes — three-way switcher Sermons \| Bible \| Books (default Sermons); Bible chip → shared BibleReader; upload wired — **Implemented (2026-11-22)** | Implemented (2026-11-22) |
-| L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—` on iOS, seek clamping, tap/drag-to-seek, metadata sync, cache integrity, save-to-device); Steps 1–6b implemented; Android QA 2026-12-02 (A/C/D/E pass; track-switch seek desync fixed in code, section B re-run pending); iOS pending — **Implemented (2026-11-26); QA partial** | Implemented (2026-11-26); QA partial, fix awaiting re-run |
+| L-4 | Library playback reliability — client-only hardening (trusted duration + `—:—` on iOS, seek clamping, tap/drag-to-seek, metadata sync, cache integrity, save-to-device); Steps 1–6b implemented; Android passes A–E (section B re-run 2026-12-10); iOS and Step 7 pending — **Implemented (2026-11-26); Android QA passed** | Implemented (2026-11-26); iOS + Step 7 pending |
 | L-5 | Additional features | Planned (later; out of scope for now) |
-| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h cap; unresolvable rows stay honest `null` (79 today); Android QA 2026-12-02 (4/6, over-cap pending) — **Implemented and deployed (2026-11-27); QA partial** | Implemented and deployed (2026-11-27); QA partial |
-| L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; steps 1–5 shipped and deployed; Android QA 2026-12-02 (AAC accurate, legacy Ogg, roles; rotation pending) — **Implemented (2026-12-01); QA 3/4** | Implemented (2026-12-01); QA 3/4 |
+| L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h cap; unresolvable rows stay honest `null` (79 today); Android QA 5/6 (over-cap run 2026-12-10); iOS pending — **Implemented and deployed (2026-11-27)** | Implemented and deployed (2026-11-27); Android QA 5/6, iOS pending |
+| L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; steps 1–5 shipped and deployed; Android QA 4/4 (AAC accurate, legacy Ogg, roles; over-cap rotation 2026-12-10); iOS pending — **Implemented (2026-12-01)** | Implemented (2026-12-01); Android QA 4/4, iOS pending |
 | L-8 | Recording parts in the library — label each rotated part (`Part 1 of 2`), order parts adjacent and ascending by start time, continue playback into the next part, and name the part in the detail player; client-only — [`recording-parts/`](./features/library-revamp/recording-parts/) | Implemented 2026-12-09; Android QA passed 2026-12-10 |
-| L-9 | Server-side library search — read-only RPC joins the session, searches title/playlist in Postgres under RLS, pages by session so parts stay together; screen debounces and pages the results — [`library-search/`](./features/library-revamp/library-search/) | Implemented 2026-12-10; access + paging verified live, device QA pending |
+| L-9 | Server-side library search — read-only RPC joins the session, searches title/playlist in Postgres under RLS, pages by session so parts stay together; screen debounces and pages the results — [`library-search/`](./features/library-revamp/library-search/) | Implemented 2026-12-10; Android QA passed 2026-12-10; iOS not run |
 
 ### Library direction
 
@@ -300,7 +299,7 @@ private-session token rule) landed 2026-12-09 in
 [`security-remediation/`](./features/security-remediation/). The remaining Slice
 2 revokes, Slice 3, and Slice 4 wait on a new production build and a deploy
 window.
-**Depends on:** Phase 11 — Library Revamp (in progress; preview-build QA pending).
+**Depends on:** Phase 11 — Library Revamp (Android QA done 2026-12-10; iOS run pending).
 
 ### Problem
 

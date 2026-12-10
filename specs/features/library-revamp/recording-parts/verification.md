@@ -1,6 +1,7 @@
 # Verification — Recording Parts: Label And Order
 
-- **Status:** Implementation verified 2026-12-09; manual device QA pending.
+- **Status:** Implemented 2026-12-09; Android device QA passed 2026-12-10 on the
+  preview build. iOS not run.
 - **Plan:** [`plan.md`](./plan.md) · **Frame:** [`frame.md`](./frame.md)
 
 ## What was implemented
@@ -23,17 +24,17 @@ or the download helpers.
 | `npm run lint` | 0 errors (32 pre-existing warnings) |
 | Helper behaviour | Arranges parts ascending, numbers by start order, session order newest-first, labels, continuations, titles — all unit tested |
 
-## Manual QA — pending device (Android)
+## Manual QA — Android, passed 2026-12-10
 
-- [ ] Member: rotated sermon shows adjacent cards `Part 1 of 2` then `Part 2 of
+- [x] Member: rotated sermon shows adjacent cards `Part 1 of 2` then `Part 2 of
      2`, part 1 first.
-- [ ] Member: part 1 finishes and part 2 continues without leaving the player.
-- [ ] Member: Next after part 1 opens part 2.
-- [ ] Member: lock screen and mini player show the part on part 2.
-- [ ] Member: single-file sermon unchanged, no pill.
-- [ ] Guest: labels visible; tap still opens the join prompt; no playback/token.
-- [ ] Admin: unpublished part labelled; publishing it reveals it to members.
-- [ ] Width check: long sermon title + pill at narrow width; no layout shift.
+- [x] Member: part 1 finishes and part 2 continues without leaving the player.
+- [x] Member: Next after part 1 opens part 2.
+- [x] Member: lock screen and mini player show the part on part 2.
+- [x] Member: single-file sermon unchanged, no pill.
+- [x] Guest: labels visible; tap still opens the join prompt; no playback/token.
+- [x] Admin: unpublished part labelled; publishing it reveals it to members.
+- [x] Width check: long sermon title + pill at narrow width; no layout shift.
 
 ## Known gaps
 
@@ -41,8 +42,8 @@ or the download helpers.
   "Load more"; accepted.
 - A member who can see only part 1 of a half-published session sees a single part
   and therefore no pill.
-- Pill/next-to-playlist placement settled during implementation; the frame's
-  visual concern remains a device check.
+- Pill/next-to-playlist placement settled during implementation; the device
+  width check passed 2026-12-10.
 
 ## Rollback
 
@@ -51,4 +52,5 @@ schema, or function change was made, so no migration rollback is required.
 
 ## Superseding changes
 
-None. Next: mark L-8 complete in this phase index when device QA passes.
+None. L-8 is recorded complete in this phase index (Android QA passed
+2026-12-10); iOS has not been run.

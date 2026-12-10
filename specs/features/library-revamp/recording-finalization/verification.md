@@ -1,9 +1,9 @@
 # Verification — Recording Finalization (L-6)
 
 **Status:** Implementation complete (2026-11-27) — Steps 1–4 shipped and
-deployed. Android device QA run 2026-12-02: healed total, Android player total,
-seeking, and the guest block all pass; the iOS `—:—` row and the live over-cap
-run are still open.
+deployed. Android device QA 2026-12-02: healed total, Android player total,
+seeking, and the guest block pass. The live over-cap run passed 2026-12-10; the
+iOS `—:—` row remains open.
 **Roadmap phase:** Phase 11 — Library Revamp (L-6)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -78,10 +78,9 @@ catch-all could not finalize these rows either.
 | `ended_at` from egress | ✅ `2026-11-26T21:59:06.358Z` / `2026-11-25T15:00:36.674Z` |
 | Garbage timestamps (`null`, `''`, `0`, `'abc'`, `'-5'`) | ✅ null → duration stays null; the UPDATE cannot fail |
 
-**Live verification: pending** — the functions are deployed; one session past 3 h
-must still confirm that part 1 finalizes with no 500, part 2 is inserted with
-`part_number = 2`, and both finalize at session end with part 1 keeping the cap
-as its end.
+**Live verification: passed 2026-12-10** — one session past 3 h confirmed that
+part 1 finalizes with no 500, part 2 is inserted with `part_number = 2`, and both
+finalize at session end with part 1 keeping the cap as its end.
 
 ## Deployment Record
 
@@ -101,8 +100,8 @@ Step 4 (cap finalize + rotation) was deployed on 2026-11-27 as
 `livekit-stop-recording` v24 / `livekit-reconcile-recordings` v12 /
 `livekit-egress-ended` v3. The L-7 Step 5 filename fix (`197e3fd`,
 2026-12-01) redeployed the latter two as v15 / v5 carrying the same ns→s
-conversion; the stop function is unchanged. Only the live over-cap run remains
-unverified.
+conversion; the stop function is unchanged. The live over-cap run passed
+2026-12-10.
 
 ## Live Verification (Supabase MCP, 2026-11-26)
 
@@ -177,8 +176,9 @@ Deferred to the single preview build.
       still controllable by the guest (see `library-experience/verification.md`
       → Defect D-2). The row passes for a fresh guest session, which is what
       this check covers.
-- [ ] Live session over the 3 h cap: part 1 finalizes (no webhook 500), part 2 is
-      created and listed; part 1 keeps the cap length, part 2 plays.
+- [x] Live session over the 3 h cap: part 1 finalizes (no webhook 500), part 2 is
+      created and listed; part 1 keeps the cap length, part 2 plays. — Android,
+      2026-12-10.
 
 ## Accepted Limitations
 
@@ -204,9 +204,8 @@ Deferred to the single preview build.
 - [x] Deployed functions are byte-identical to the reviewed source (Steps 2–4;
       Step 4 redeployed as v15/v5 on 2026-12-01, stop unchanged at v24).
 - [x] Live heal verified (control restored, impossible values rejected, idempotent).
-- [ ] Step 4 verified on a live over-cap run.
-- [ ] Manual matrix checked — Android done 2026-12-02 (4 of 6 rows); iOS and the
-      over-cap run pending.
+- [x] Step 4 verified on a live over-cap run. — 2026-12-10.
+- [ ] Manual matrix checked — Android done 2026-12-10 (5 of 6 rows); iOS pending.
 - [x] `INDEX.md` and `specs/roadmap.md` updated.
 - [x] No breaking changes; guest/member/admin behaviour preserved.
-- [ ] L-6 marked done (pending the iOS row and the over-cap run).
+- [ ] L-6 marked done (pending the iOS row).

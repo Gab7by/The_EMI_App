@@ -1,9 +1,9 @@
 # Verification — Library Playback Reliability (L-4)
 
 **Status:** In progress — steps 1–6b implemented (2026-11-25); Android manual QA
-run 2026-12-02 (A, C, D, E pass; B passed inside one recording and failed after a
-track switch). Defect D-1 was fixed on 2026-12-02, so B needs one re-run on the
-next preview. iOS and Step 7 remain open.
+run 2026-12-02 (A, C, D, E pass; B failed after a track switch). Defect D-1 was
+fixed on 2026-12-02 and section B passed on the 2026-12-10 re-run. iOS and
+Step 7 remain open.
 **Roadmap phase:** Phase 11 — Library Revamp (L-4)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -23,7 +23,7 @@ before L-4 is marked done.
 | Lint | `npm run lint` | ✅ 0 errors (32 pre-existing warnings) |
 | Unit tests | `npm test` | ✅ 132/132 pass (13 suites) |
 
-Last run: 2026-12-02, after the D-1 fix (device re-run of section B pending).
+Last run: 2026-12-10, section B re-run after the D-1 fix (all rows pass).
 
 Notes:
 
@@ -98,13 +98,11 @@ close on automated checks + review; this build is the gate for Step 7.
 Run on the preview build installed on a physical iOS device and a physical
 Android device. Mark each cell `pass`, `fail`, or `n/a` (with a reason).
 
-Legend: ✅ pass · ☐ not run · ⚠️ partial (failed after a track switch on the
-2026-12-02 build; D-1 is fixed in code and this row needs one re-run on the next
-preview build).
+Legend: ✅ pass · ☐ not run.
 
-**Android pass 2026-12-02** (preview build, runtime `0419f5fe…`): A, C, D, E
-complete. B is marked ⚠️ because the seek bar desyncs when the user moves to a
-different recording without stopping the first one. iOS has not been run yet.
+**Android 2026-12-02** (preview build, runtime `0419f5fe…`): A, C, D, E
+complete. **Android 2026-12-10:** section B re-run passed after the D-1 fix
+(track-switch desync gone). iOS has not been run yet.
 
 ### A. Duration display and unknown state
 
@@ -121,13 +119,13 @@ different recording without stopping the first one. iOS has not been run yet.
 
 | # | Scenario | iOS | Android |
 |---|---|---|---|
-| B1 | Tap at ~25% / 50% / 75% seeks there; playback continues | ☐ | ⚠️ |
-| B2 | Drag from the touch point; preview follows the finger; one seek on release | ☐ | ⚠️ |
-| B3 | Drag to the far right: lands at the end, does **not** auto-advance | ☐ | ⚠️ |
-| B4 | Rewind-15 at `0:00` stays at `0` | ☐ | ⚠️ |
-| B5 | Forward-15 near the end clamps to the total | ☐ | ⚠️ |
-| B6 | Tap/drag on `—:—` does nothing (no seek, no crash) | ☐ | ⚠️ |
-| B7 | Screen reader: bar is "adjustable"; increment/decrement moves ±15 s | ☐ | ⚠️ |
+| B1 | Tap at ~25% / 50% / 75% seeks there; playback continues | ☐ | ✅ |
+| B2 | Drag from the touch point; preview follows the finger; one seek on release | ☐ | ✅ |
+| B3 | Drag to the far right: lands at the end, does **not** auto-advance | ☐ | ✅ |
+| B4 | Rewind-15 at `0:00` stays at `0` | ☐ | ✅ |
+| B5 | Forward-15 near the end clamps to the total | ☐ | ✅ |
+| B6 | Tap/drag on `—:—` does nothing (no seek, no crash) | ☐ | ✅ |
+| B7 | Screen reader: bar is "adjustable"; increment/decrement moves ±15 s | ☐ | ✅ |
 
 ### C. Metadata and queue
 
@@ -211,7 +209,7 @@ serving A's live player status. During that window:
   `clampScrubSeekTarget`, unit-tested.
 
 **Verification.** `npm test` 132/132 (13 suites), `npm run typecheck` clean,
-`npm run lint` 0 errors. Device re-run of section B is the remaining check.
+`npm run lint` 0 errors. Device section B re-run passed 2026-12-10; iOS remains.
 
 ## Accepted Limitations (record, do not "fix" here)
 

@@ -2,7 +2,7 @@
 
 **Status:** In progress — Steps 1–5 shipped and deployed 2026-12-01. Android
 device QA 2026-12-02: new AAC accurate, legacy Ogg plays, roles preserved. The
-long-recording rotation test and iOS remain open.
+long-recording rotation test passed 2026-12-10; iOS remains open.
 **Roadmap phase:** Phase 11 — Library Revamp (L-7)
 **Frame:** [`frame.md`](./frame.md) · **Plan:** [`plan.md`](./plan.md)
 
@@ -165,9 +165,8 @@ Superseded: `livekit-start-recording` 17, `livekit-egress-ended` 3,
       confirmed 2026-12-02 (the two healed recordings play and report correctly);
       iOS still to confirm.
 - [x] Legacy Ogg: still plays via L-4 policy. — Android, 2026-12-02.
-- [ ] Long AAC recording (>3 h): over-cap run finalizes part 1 (no 500) and
-      rotates part 2 (L-6 live QA + L-7 preview QA). Not testable yet — no
-      session has run past the cap since the fix.
+- [x] Long AAC recording (>3 h): over-cap run finalizes part 1 (no 500) and
+      rotates part 2 (L-6 live QA + L-7 preview QA). — Android, 2026-12-10.
 - [x] Guest/member/admin behaviour preserved. — Android, 2026-12-02, with the
       sign-out caveat recorded in `library-experience/verification.md` (D-2).
 
@@ -183,6 +182,6 @@ Superseded: `livekit-start-recording` 17, `livekit-egress-ended` 3,
 - [x] Deployed functions are ACTIVE and byte-identical to the reviewed source
       (typed uploads).
 - [x] Step 4 verified in code/tests; no behaviour change required.
-- [ ] Manual matrix checked — 3 of 4 rows on Android 2026-12-02; the >3 h
-      rotation row and iOS are open.
-- [ ] L-7 marked done (pending the rotation run).
+- [ ] Manual matrix checked — all 4 rows passed on Android (2026-12-02 and
+      2026-12-10); iOS confirmation open.
+- [ ] L-7 marked done (pending iOS confirmation).
