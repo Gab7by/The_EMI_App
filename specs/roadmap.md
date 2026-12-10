@@ -265,6 +265,8 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 | L-5 | Additional features | Planned (later; out of scope for now) |
 | L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard + file-size guard so a healed duration is never one the media cannot hold; cap finalize fix (ns→s) shipped so the webhook finalizes and rotates at the 3 h cap; unresolvable rows stay honest `null` (79 today); Android QA 2026-12-02 (4/6, over-cap pending) — **Implemented and deployed (2026-11-27); QA partial** | Implemented and deployed (2026-11-27); QA partial |
 | L-7 | Media format upgrade — Ogg/Opus → AAC/`.m4a` for an exact iOS timeline; steps 1–5 shipped and deployed; Android QA 2026-12-02 (AAC accurate, legacy Ogg, roles; rotation pending) — **Implemented (2026-12-01); QA 3/4** | Implemented (2026-12-01); QA 3/4 |
+| L-8 | Recording parts in the library — label each rotated part (`Part 1 of 2`), order parts adjacent and ascending by start time, continue playback into the next part, and name the part in the detail player; client-only — [`recording-parts/`](./features/library-revamp/recording-parts/) | Implemented 2026-12-09; Android QA passed 2026-12-10 |
+| L-9 | Server-side library search — read-only RPC joins the session, searches title/playlist in Postgres under RLS, pages by session so parts stay together; screen debounces and pages the results — [`library-search/`](./features/library-revamp/library-search/) | Implemented 2026-12-10; access + paging verified live, device QA pending |
 
 ### Library direction
 
@@ -273,28 +275,6 @@ Tracked in `specs/features/library-revamp/INDEX.md`.
 - Fix iOS slider and forward/seek issues in the library (L-4 — client-only;
   root Ogg/Opus fix is L-7, AAC/`.m4a`).
 - The library revamp is next after the recording phase.
-
----
-
-## Phase 13 — Data, Storage, And Close-Out Cleanup (Later)
-
-**Status:** Planned (later)
-**Absorbs:** the Phase 8 close-out, which is not small enough to justify its own
-phase.
-
-### Cleanup items
-
-Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
-
-- Five stuck Oct 26–30 `podcast_recordings` rows with valid OGG files still marked
-  `recording`.
-- Four older stuck `recording` rows.
-- Four published rows whose files are missing from storage.
-- 175 orphaned storage files, approximately 566 MB.
-- 4,246 stale `live_podcast_messages` rows.
-- Stale `get-recording-url` function code and `config.toml` entry.
-- Phase 8 close-out items: live `live_podcasts` policy on `is_unlisted`, final
-  policy verification, migration-history reconciliation.
 
 ---
 
@@ -387,6 +367,28 @@ Cross-cutting hardening recorded in
   prompt).
 - At least one new Bible version usable in the Library and in the live podcast.
 - Phase marked done via its triad and verification record.
+
+---
+
+## Phase 13 — Data, Storage, And Close-Out Cleanup (Later)
+
+**Status:** Planned (later)
+**Absorbs:** the Phase 8 close-out, which is not small enough to justify its own
+phase.
+
+### Cleanup items
+
+Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
+
+- Five stuck Oct 26–30 `podcast_recordings` rows with valid OGG files still marked
+  `recording`.
+- Four older stuck `recording` rows.
+- Four published rows whose files are missing from storage.
+- 175 orphaned storage files, approximately 566 MB.
+- 4,246 stale `live_podcast_messages` rows.
+- Stale `get-recording-url` function code and `config.toml` entry.
+- Phase 8 close-out items: live `live_podcasts` policy on `is_unlisted`, final
+  policy verification, migration-history reconciliation.
 
 ---
 
