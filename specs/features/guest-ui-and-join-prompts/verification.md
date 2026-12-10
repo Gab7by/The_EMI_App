@@ -72,7 +72,8 @@ The following items from `guest-problems.md` remain open unless noted:
 
 - Discipleship locked paths have no "Join to unlock" explanation for guests.
 - Giving has no guest-specific prompt.
-- Share App and Legal still show placeholder alerts.
+- Legal still shows a placeholder alert. (Share App was wired to the Google Play
+  listing on 2026-12-10 — see `specs/features/share-app/`.)
 - Guest deep links to live rooms can reach a confusing error state even though
   the backend rejects the token request.
 - There is no toast confirming a join redirect.

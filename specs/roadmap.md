@@ -393,9 +393,12 @@ Tracked in `specs/features/data-storage-cleanup/INDEX.md`.
 
 ## Additional Features (Later)
 
-- Guest unlock prompts, giving prompts, Share App/Legal screens, testimony
-  moderation, push notifications, and other backlog items not pulled into
-  Phases 10–12.
+- Guest unlock prompts, giving prompts, the Legal screen, testimony moderation,
+  push notifications, and other backlog items not pulled into Phases 10–12.
+- **Share App** — wired 2026-12-10 (Android Play Store link, neutral iOS copy);
+  device QA pending. Record: [`features/share-app/`](./features/share-app/).
+- No iOS listing or `ios.bundleIdentifier` exists yet; iOS remains
+  build-unconfigured.
 
 ---
 
