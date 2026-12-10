@@ -23,7 +23,7 @@
 | L-6 | Recording finalization — stop writes `duration_seconds`; reconcile heals ended-less rows; cap guard (3 h + slack) and file-size guard (≥ 4,000 B/s) so a healed value is never one the media cannot hold; cap finalize fix (ns→s) deployed, so the webhook finalizes and rotates at the 3 h egress cap; 79 rows stay honest `null`. Triad: [`recording-finalization/`](./recording-finalization/) | Implemented and deployed (2026-11-27); Android QA 2026-12-02 (4/6); live over-cap run pending |
 | L-7 | Media format upgrade — Ogg/Opus → AAC in an MP4 container so iOS gets an exact timeline and the seek/duration hacks can go; steps 1–5 shipped and deployed (AAC egress, per-format heal guard, client trust matrix confirmed, and the egress filename fix: extensionless filepath + `file_path` from LiveKit's reported filename, with 3 legacy `.m4a` rows healed to `.m4a.mp4`). Android QA 2026-12-02: AAC accurate, legacy Ogg plays, roles preserved; the >3 h rotation row is pending | Implemented (2026-11-27, filename fix 2026-12-01); Android QA 3/4 |
 | L-8 | Recording parts in the library — label each rotated part (`Part 1 of 2`), order a session's parts adjacent and ascending by start time, and let Next/auto-advance continue into the following part; the detail player names the part too; client-only, pagination and downloads untouched. Triad: [`recording-parts/`](./recording-parts/) | Implemented 2026-12-09 (commits `614b399`, `578015d`); Android QA passed 2026-12-10 |
-| L-9 | Server-side library search — a read-only RPC (`search_podcast_recordings`) joins the session and searches title/playlist in Postgres, RLS-scoped (guest/member `publish = true`, admin all), session-capped so parts stay together; the screen debounces and shows the RPC results instead of filtering the loaded page. Triad: [`library-search/`](./library-search/) | Implemented 2026-12-10; access verified live, device QA pending |
+| L-9 | Server-side library search — a read-only RPC (`search_podcast_recordings`) joins the session and searches title/playlist in Postgres, RLS-scoped (guest/member `publish = true`, admin all), paged by session so parts stay together; the screen debounces and pages the RPC results instead of filtering the loaded page. Triad: [`library-search/`](./library-search/) | Implemented 2026-12-10; access and session paging verified live, device QA pending |
 
 ## Notes
 
@@ -57,10 +57,11 @@
   part (`Sermon · Part 2 of 2`) via the same helper.
 - L-9 (2026-12-10) moves library search off the loaded page and into Postgres.
   The RPC is `security invoker`, so RLS — not a client flag — decides whether a
-  guest/member sees published rows or an admin sees unpublished ones. It caps
-  matching sessions (40) and returns every part of a match, so search results
-  keep part labels and playback order. The screen debounces 350 ms and hides
-  "Load more" while a search is active. Browse pagination is unchanged.
+  guest/member sees published rows or an admin sees unpublished ones. It pages
+  by session at the browse sizes (15 member / 20 admin), returning every part of
+  a match so search results keep part labels and playback order, and its
+  "Load more" appends the next session window. The screen debounces 350 ms.
+  Browse pagination is unchanged.
 
 ## Promotion rules
 

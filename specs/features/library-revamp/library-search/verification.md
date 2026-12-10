@@ -11,7 +11,7 @@
 |---|---|
 | `supabase/migrations/20261210120000_search_podcast_recordings.sql` | New read-only RPC `public.search_podcast_recordings(search_text, limit_count, offset_count)`. Session-capped, RLS-scoped (`security invoker`), literal `%`/`_`/`\` escaping, grants to `anon`, `authenticated`, `service_role` |
 | `lib/recording.ts` | `searchRecordings(text, limit = 40, offset = 0)` calls the RPC, maps flat rows to `Recording`, throws on error so the screen can retry |
-| `app/(tabs)/library.tsx` | 350 ms debounce; `useQuery(['recordings','search',term])`; search results replace the browse list; loading/error/retry/refresh states follow the active source; "Load more" hidden while searching; results still go through `arrangeRecordingParts` |
+| `app/(tabs)/library.tsx` | 350 ms debounce; `useQuery(['recordings','search',term])`; search results replace the browse list; loading/error/retry/refresh states follow the active source; "Load more" pages search by session (15 member / 20 admin) and appends; results still go through `arrangeRecordingParts` |
 
 No change to `getRecordings`, browse pagination, playback, downloads, storage,
 policies, or edge functions. The function performs no writes.
@@ -43,12 +43,16 @@ Literal-input probes (no accidental wildcards):
 | `` (empty) | 42 |
 | `zzzz-no-match` | 0 |
 
-Session cap and parts behaviour:
+Session paging and parts behaviour:
 
 | Probe | Result |
 |---|---|
 | `GREAT FAITH`, `limit_count = 1` | 2 rows, 1 distinct session (both parts returned) |
 | `GREAT FAITH`, `limit_count = 1, offset_count = 1` | 1 distinct session (the next one) |
+| empty search, pages of 15 (`offset` 0 / 15 / 30) | 15 / 15 / 15 sessions, **0 overlap** between adjacent pages |
+
+So the client's "Load more" walks sessions without duplicating or splitting a
+session's parts.
 
 REST as `anon` (PostgREST, not just SQL):
 
@@ -76,13 +80,16 @@ functions, leaked-password protection) predate this change.
 - [ ] Guest: search results are visible; tapping still opens the join prompt.
 - [ ] Typing `%` or `_` yields no accidental matches.
 - [ ] A multi-part session found by search shows `Part n of N` and plays in order.
-- [ ] Clearing search restores the browse list and "Load more".
+- [ ] "Load more" while searching appends the next matching sessions without
+      duplicates or a split part.
+- [ ] Clearing search restores the browse list and its own "Load more".
 - [ ] Result count matches the number of cards shown.
 
 ## Known limits (accepted)
 
-- Search caps at **40 sessions** (function maximum 100); older matches require a
-  more specific query. No paging inside search results.
+- Search pages by **session** at the browse sizes (15 member / 20 admin); a
+  single RPC call may request up to 100 sessions. There is no total cap, so
+  "Load more" can walk the whole library.
 - Substring match only, no ranking or typo tolerance.
 - No trigram index: `ilike '%term%'` scans, which is negligible at 254 rows.
   If the library grows into the thousands, add `pg_trgm` GIN indexes on

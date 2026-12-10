@@ -28,7 +28,8 @@ No other file may change. No policy, bucket, edge function, or table is touched.
    screen can show a retry state.
 4. **Screen** — 350 ms debounce, `useQuery(['recordings','search',term])`,
    results replace the browse list while searching, loading/error/empty states,
-   hidden "Load more", reused part arrangement and queue.
+   session-sized paging through the existing "Load more", reused part
+   arrangement and queue.
    **Gate C:** typecheck, tests, lint green.
 5. **Record** — `verification.md`, roadmap/index notes; commit.
 
@@ -40,7 +41,9 @@ No other file may change. No policy, bucket, edge function, or table is touched.
 - [ ] Guest: search results visible; tapping still opens the join prompt.
 - [ ] Search `%` returns no accidental wildcard matches.
 - [ ] Multi-part session found by search shows `Part n of N` correctly.
-- [ ] Clearing search restores the browse list and "Load more".
+- [ ] "Load more" while searching appends the next matching sessions without
+      duplicates or a split part.
+- [ ] Clearing search restores the browse list and its own "Load more".
 
 ## Rollback
 

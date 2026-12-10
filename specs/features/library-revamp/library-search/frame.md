@@ -27,8 +27,9 @@ text predicate must happen inside Postgres.
 2. `lib/recording.ts` gains `searchRecordings(text)`, which calls the RPC and
    maps rows to `Recording`.
 3. `app/(tabs)/library.tsx` debounces the search box (350 ms), calls the RPC
-   when the query is non-empty, and displays those results. "Load more" stays
-   for browsing but is hidden while a search is active.
+   when the query is non-empty, and pages those results by session with the
+   existing "Load more" button (15 member / 20 admin per page). Browse
+   pagination is unchanged.
 
 ## Non-goals
 
@@ -44,10 +45,9 @@ text predicate must happen inside Postgres.
   `playlist`. `%` and `_` typed by the user are matched literally.
 - The function limits **sessions**, not rows, so every part of a matching
   session comes back together and `arrangeRecordingParts` can label it.
-  Default/maximum: 40 matching sessions per call. Older matches beyond 40 are
-  not returned; the user refines the query. Accepted for current scale.
-- Empty search text behaves like "all sessions" (useful for verification and
-  future reuse).
+  Search pages by session with the same sizes as browse (15 member / 20 admin);
+  "Load more" requests the next session window. The per-call maximum is 100
+  sessions and there is no total cap, so search can walk the whole library.
 - Results are ordered by the session's most recent part, descending.
 
 ## Security
@@ -69,5 +69,7 @@ text predicate must happen inside Postgres.
   session.
 - Typing `%` or `_` does not turn into a wildcard.
 - Multi-part sessions returned by search stay adjacent and labelled.
+- "Load more" while searching appends the next session window without
+  duplicating or splitting a session.
 - `npm test`, `npm run typecheck`, and `npm run lint` stay green.
 - No change to browse pagination, playback, or recording access.

@@ -84,9 +84,9 @@ export const getRecordings = async (
 /**
  * Server-side library search. The RPC joins the session and applies the same
  * RLS rules as `getRecordings`, so a search can find recordings beyond the
- * currently loaded page. It is deliberately not paginated: the function caps
- * the number of matching sessions (40 by default), and every part of a matching
- * session is returned together so parts stay adjacent and labelled.
+ * currently loaded page. The function pages by matching session: callers pass a
+ * page size and a session offset, and every part of each matching session is
+ * returned together, so parts stay adjacent and labelled.
  *
  * Errors throw so the screen can render its retry state instead of an empty
  * "no results" message.

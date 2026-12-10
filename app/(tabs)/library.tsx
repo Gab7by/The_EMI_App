@@ -28,7 +28,7 @@ import { arrangeRecordingParts } from '@/lib/recording-parts'
 import type { Book } from '@/types/book-types'
 import type { Recording } from '@/types/podcast-types'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { AlertCircle, BookOpen, Plus, Upload } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -70,6 +70,7 @@ export default function LibraryScreen() {
     const [previousSection, setPreviousSection] = useState<LibrarySection>(DEFAULT_LIBRARY_SECTION)
     const [searchQuery, setSearchQuery] = useState('')
     const [debouncedSearch, setDebouncedSearch] = useState('')
+    const searchPageSize = isAdmin ? ADMIN_PAGE_SIZE : USER_PAGE_SIZE
 
     const [bibleBookId, setBibleBookId] = useState<string | null>(null)
     const [bibleChapter, setBibleChapter] = useState<number | null>(null)
@@ -109,8 +110,9 @@ export default function LibraryScreen() {
     })
 
     // Server-side search: debounce typing so the database is not queried on
-    // every keystroke. The RPC caps matching sessions and returns every part of
-    // each match, so recordings beyond the loaded browse page are reachable.
+    // every keystroke. The RPC pages by *session* (not row) and returns every
+    // part of each match, so parts stay together and search can walk past the
+    // loaded browse page without splitting a rotated sermon.
     useEffect(() => {
         const term = searchQuery.trim()
         if (!term) {
@@ -122,9 +124,17 @@ export default function LibraryScreen() {
     }, [searchQuery])
 
     const isSearching = debouncedSearch.length > 0
-    const searchResultsQuery = useQuery({
+    const searchResultsQuery = useInfiniteQuery({
         queryKey: ['recordings', 'search', debouncedSearch],
-        queryFn: () => searchRecordings(debouncedSearch),
+        queryFn: ({ pageParam }) => searchRecordings(debouncedSearch, searchPageSize, pageParam),
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) => {
+            if (lastPage.length === 0) return undefined
+            // The RPC offset counts matching sessions, and every session's
+            // parts come back together, so the distinct sessions loaded so far
+            // is exactly the offset of the next window.
+            return new Set(allPages.flat().map((recording) => recording.podcast_id)).size
+        },
         enabled: isSearching,
         staleTime: 60 * 1000,
     })
@@ -157,9 +167,11 @@ export default function LibraryScreen() {
     // Search results come from the database and are already scoped by RLS;
     // browsing still uses the paged list. Both go through the part arranger so
     // a multi-part session stays adjacent and labelled either way.
-    const activeRecordings = isSearching
-        ? searchResultsQuery.data ?? EMPTY_RECORDINGS
-        : recordings
+    const searchResults = useMemo(
+        () => searchResultsQuery.data?.pages.flat() ?? EMPTY_RECORDINGS,
+        [searchResultsQuery.data]
+    )
+    const activeRecordings = isSearching ? searchResults : recordings
     const filteredRecordings = useMemo(
         () =>
             arrangeRecordingParts(activeRecordings).map((part) => ({
@@ -300,11 +312,22 @@ export default function LibraryScreen() {
         ])
     }, [currentRecording?.id, handleStop, queryClient])
 
+    const fetchNextSearchPage = searchResultsQuery.fetchNextPage
+
     const handleLoadMore = useCallback(async () => {
         if (isLoadingMore) return
         setIsLoadingMore(true)
         try {
             const pageSize = isAdmin ? ADMIN_PAGE_SIZE : USER_PAGE_SIZE
+
+            if (isSearching) {
+                // Infinite-query paging: the next window starts at the number
+                // of matching sessions already loaded, so a session is never
+                // split or duplicated.
+                await fetchNextSearchPage()
+                return
+            }
+
             const nextCount = visibleCount + pageSize
             const more = await getRecordings(isAdmin, pageSize, visibleCount)
             if (more.length > 0) {
@@ -314,12 +337,23 @@ export default function LibraryScreen() {
                     (old: Recording[] = []) => [...old, ...more]
                 )
             }
+        } catch (error) {
+            console.error('[handleLoadMore] Failed to load more recordings:', error)
         } finally {
             setIsLoadingMore(false)
         }
-    }, [isAdmin, isLoadingMore, queryClient, visibleCount])
+    }, [
+        isAdmin,
+        isSearching,
+        fetchNextSearchPage,
+        isLoadingMore,
+        queryClient,
+        visibleCount,
+    ])
 
-    const hasMore = filteredRecordings.length >= visibleCount
+    const hasMore = isSearching
+        ? searchResultsQuery.hasNextPage
+        : filteredRecordings.length >= visibleCount
     // While a new row is loading, the native player status still belongs to the
     // previous recording (Android keeps reporting its position/duration until
     // replace() lands). Treating that as the new track's status is what
@@ -472,7 +506,7 @@ export default function LibraryScreen() {
                                             />
                                         ))}
 
-                                        {!isSearching && hasMore && (
+                                        {hasMore && (
                                             <PressableScale
                                                 onPress={handleLoadMore}
                                                 disabled={isLoadingMore}
