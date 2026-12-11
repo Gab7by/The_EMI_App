@@ -4,16 +4,20 @@ import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { PortalHost } from "@rn-primitives/portal";
 import { useAuthStore } from "@/store/authStore";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AppState, PermissionsAndroid, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 import ForgotPasswordModal from "@/components/auth/forgot-password-modal";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query";
+import { clearBookSignedUrlCache } from "@/lib/books";
+import { shouldTearDownSession } from "@/lib/recording-access";
+import type { AuthStatus } from "@/types/auth-types";
 import { AndroidAudioTypePresets, AudioSession }  from "@livekit/react-native"
 import * as SplashScreen from "expo-splash-screen"
 import { useForegroundService } from "@/hooks/useForegroundService";
 import { useLiveKitStore } from "@/store/livekit-store";
+import { RecordingPlayerProvider } from "@/components/recording/recording-player-provider";
 
 SplashScreen.preventAutoHideAsync()
 
@@ -261,6 +265,23 @@ export default function RootLayout() {
     return () => subscription.unsubscribe()
   }, [restoreGuestChoice]);
 
+  // One teardown for every way out of a signed-in session (sign-out, expired
+  // session, forced clearAuth, account deletion). The sermon player resets
+  // itself on the same transition; here we drop the other member-scoped
+  // singletons: the LiveKit room (which also stops the mic and the Android
+  // foreground service), cached server data, and signed book URLs.
+  const previousAuthStatusRef = useRef<AuthStatus | null>(null)
+  useEffect(() => {
+    const previous = previousAuthStatusRef.current
+    previousAuthStatusRef.current = authStatus
+
+    if (!shouldTearDownSession(previous, authStatus)) return
+
+    useLiveKitStore.getState().clearRoom()
+    clearBookSignedUrlCache()
+    queryClient.clear()
+  }, [authStatus]);
+
 
   const canAccessTabs = authStatus === 'signed-in' || authStatus === 'guest'
 
@@ -273,26 +294,28 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false
-          }}
-        >
-          <Stack.Protected guard={canAccessTabs}>
-            <Stack.Screen
-              name="(tabs)"
-            />
-          </Stack.Protected>
-          <Stack.Protected guard={authStatus !== 'signed-in'}>
-            <Stack.Screen
-              name="(auth)"
-            />
-          </Stack.Protected>
-        </Stack>
-        <LiveKitAudioManager />
-        <LiveKitForegroundService />
-        <PortalHost />
-        <ForgotPasswordModal />
+        <RecordingPlayerProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false
+            }}
+          >
+            <Stack.Protected guard={canAccessTabs}>
+              <Stack.Screen
+                name="(tabs)"
+              />
+            </Stack.Protected>
+            <Stack.Protected guard={authStatus !== 'signed-in'}>
+              <Stack.Screen
+                name="(auth)"
+              />
+            </Stack.Protected>
+          </Stack>
+          <LiveKitAudioManager />
+          <LiveKitForegroundService />
+          <PortalHost />
+          <ForgotPasswordModal />
+        </RecordingPlayerProvider>
       </SafeAreaProvider>
     </QueryClientProvider>
   );

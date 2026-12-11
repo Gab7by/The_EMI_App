@@ -17,10 +17,12 @@
       }
     },
     "production": {
+      "environment": "production",
       "autoIncrement": true,
       "channel": "production"
     },
     "production-apk": {
+      "environment": "production",
       "android": {
         "buildType": "apk"
       },

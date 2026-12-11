@@ -102,7 +102,6 @@ export async function updateLivePodcast(
 export const endLiveSession = async (
   podcastId: string
 ): Promise<boolean> => {
-  console.log("podcast id: ", podcastId)
   const { error } = await supabase
     .from('live_podcasts')
     .update({

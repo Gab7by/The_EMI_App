@@ -1,6 +1,8 @@
-import { formatDuration, formatRecordingDate } from '@/lib/formatters'
+import { formatRecordingDate } from '@/lib/formatters'
 import { hapticLight, hapticMedium } from '@/lib/haptics'
+import { clampScrubSeekTarget, formatPlaybackDuration } from '@/lib/recording-playback'
 import { getPlaylistColor } from '@/lib/recording-ui'
+import { recordingDisplayTitle } from '@/lib/recording-parts'
 import { Recording } from '@/types/podcast-types'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
@@ -18,7 +20,7 @@ interface RecordingPlayerScreenProps {
     currentIndex: number
     isPlaying: boolean
     currentTime: number
-    duration: number
+    duration: number | null
     isLoaded: boolean
     playbackRate: number
     onClose: () => void
@@ -92,6 +94,18 @@ export default function RecordingPlayerScreen({
         hapticLight()
         onSetPlaybackRate(rate)
     }
+
+    // Without a trusted duration the ±15 buttons have nothing safe to clamp to,
+    // so they are disabled. (Rewind alone would be safe, but keeping the pair
+    // consistent avoids a forward button that can overshoot the real end.)
+    const seekBy = (delta: number) => {
+        const target = clampScrubSeekTarget(currentTime + delta, duration)
+        if (target === null) return
+        hapticLight()
+        onSeek(target)
+    }
+
+    const canSeekByStep = duration !== null
 
     return (
         <Modal
@@ -193,18 +207,30 @@ export default function RecordingPlayerScreen({
 
                             {/* Title */}
                             <Text className="mt-3 text-center text-[19px] font-bold text-[#F4F5F0]" numberOfLines={2}>
-                                {recording.podcast_title || 'Untitled Recording'}
+                                {recordingDisplayTitle(
+                                    recording.podcast_title || 'Untitled Recording',
+                                    recording.display_part,
+                                    recording.part_count
+                                )}
                             </Text>
 
-                            {/* Date + duration */}
+                            {/* Date + duration. Uses the same trusted duration as
+                                the scrubber, so Android does not show a blank
+                                total next to a working seek bar when the
+                                database value is missing. */}
                             <Text className="mt-1.5 text-[12px] text-[#8FA396]">
                                 {formatRecordingDate(recording.started_at)}
-                                {recording.duration_seconds ? `  ·  ${formatDuration(recording.duration_seconds)}` : ''}
+                                {duration !== null ? `  ·  ${formatPlaybackDuration(duration)}` : ''}
                             </Text>
 
                             {/* Progress */}
                             <View className="mt-8 w-full">
-                                <AudioProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} />
+                                <AudioProgressBar
+                                    sourceKey={recording.id}
+                                    currentTime={currentTime}
+                                    duration={duration}
+                                    onSeek={onSeek}
+                                />
                             </View>
 
                             {/* Speed picker - a persistent, always-visible segmented row
@@ -238,9 +264,11 @@ export default function RecordingPlayerScreen({
                                 available width and pushed rewind-15 off the left edge. */}
                             <View className="mt-7 w-full flex-row items-center justify-between px-1">
                                 <TouchableOpacity
-                                    onPress={() => { hapticLight(); onSeek(Math.max(0, currentTime - 15)) }}
+                                    onPress={() => seekBy(-15)}
+                                    disabled={!canSeekByStep}
                                     className="h-11 w-11 items-center justify-center rounded-full bg-white/10"
                                     activeOpacity={0.7}
+                                    style={{ opacity: canSeekByStep ? 1 : 0.4 }}
                                 >
                                     <MaterialCommunityIcons name="rewind-15" size={20} color="#F4F5F0" />
                                 </TouchableOpacity>
@@ -292,9 +320,11 @@ export default function RecordingPlayerScreen({
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
-                                    onPress={() => { hapticLight(); onSeek(Math.min(duration, currentTime + 15)) }}
+                                    onPress={() => seekBy(15)}
+                                    disabled={!canSeekByStep}
                                     className="h-11 w-11 items-center justify-center rounded-full bg-white/10"
                                     activeOpacity={0.7}
+                                    style={{ opacity: canSeekByStep ? 1 : 0.4 }}
                                 >
                                     <MaterialCommunityIcons name="fast-forward-15" size={20} color="#F4F5F0" />
                                 </TouchableOpacity>

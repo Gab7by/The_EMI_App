@@ -81,6 +81,46 @@ export const getRecordings = async (
     return mapped
 }
 
+/**
+ * Server-side library search. The RPC joins the session and applies the same
+ * RLS rules as `getRecordings`, so a search can find recordings beyond the
+ * currently loaded page. The function pages by matching session: callers pass a
+ * page size and a session offset, and every part of each matching session is
+ * returned together, so parts stay adjacent and labelled.
+ *
+ * Errors throw so the screen can render its retry state instead of an empty
+ * "no results" message.
+ */
+export const searchRecordings = async (
+    searchText: string,
+    limit: number = 40,
+    offset: number = 0
+): Promise<Recording[]> => {
+    const { data, error } = await supabase.rpc("search_podcast_recordings", {
+        search_text: searchText,
+        limit_count: limit,
+        offset_count: offset,
+    })
+
+    if (error) {
+        console.error('[searchRecordings] Error:', error)
+        throw error
+    }
+
+    return ((data as any[]) ?? []).map((item) => ({
+        id: item.id,
+        podcast_id: item.podcast_id,
+        file_path: item.file_path,
+        status: item.status,
+        publish: item.publish,
+        started_at: item.started_at,
+        duration_seconds: item.duration_seconds,
+        podcast_title: item.podcast_title ?? null,
+        playlist: item.playlist ?? null,
+        coverImageUrl: item.cover_image_url ?? null,
+    })) as Recording[]
+}
+
 export const toggleRecordingPublish = async (
     recordingId: string,
     currentPublishStatus: boolean

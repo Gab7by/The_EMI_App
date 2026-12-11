@@ -15,6 +15,7 @@ import {
   Keyboard,
   Linking,
   Modal,
+  Platform,
   Pressable,
   Image as RNImage,
   StyleSheet,

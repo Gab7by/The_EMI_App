@@ -1,11 +1,13 @@
 import { useRecordingDownload } from '@/hooks/useRecordingDownload'
+import { PressableScale } from '@/components/ui/pressable-scale'
 import { formatDuration, formatRecordingDate } from '@/lib/formatters'
 import { getPlaylistColor } from '@/lib/recording-ui'
+import { recordingContinuation, recordingPartLabel } from '@/lib/recording-parts'
 import { type Recording } from '@/types/podcast-types'
 import { Image } from 'expo-image'
 import { Check, Globe, GlobeOff, Pause, Play, Trash2, Lock } from 'lucide-react-native'
 import { memo, useEffect, useRef } from 'react'
-import { Animated, Easing, ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { Animated, Easing, ActivityIndicator, Text, View } from 'react-native'
 import { useAuthStore } from '@/store/authStore'
 import { useJoinMenorah } from '@/lib/join-menorah'
 
@@ -39,6 +41,10 @@ function RecordingItem({
     onDelete,
 }: RecordingItemProps) {
     const playlistColor = getPlaylistColor(recording.playlist)
+    const partNumber = recording.display_part ?? 1
+    const partCount = recording.part_count ?? 1
+    const partLabel = partCount > 1 ? recordingPartLabel(partNumber, partCount) : null
+    const continuation = partCount > 1 ? recordingContinuation(partNumber, partCount) : null
     const isGuest = useAuthStore(state => state.authStatus === 'guest')
     const joinMenorah = useJoinMenorah()
     const handlePress = () => {
@@ -54,9 +60,12 @@ function RecordingItem({
     const { status: downloadStatus } = useRecordingDownload(recording)
 
     return (
-        <Pressable
+        <PressableScale
             onPress={handlePress}
             disabled={isLoading}
+            haptic="light"
+            accessibilityRole="button"
+            accessibilityLabel={isActive && isPlaying ? `Pause ${recording.podcast_title || 'sermon'}` : `Play ${recording.podcast_title || 'sermon'}`}
             className="mb-3 overflow-hidden rounded-[20px]"
             style={{ backgroundColor: isActive ? '#1a3a10' : '#122a16' }}
         >
@@ -137,12 +146,30 @@ function RecordingItem({
                             </Text>
                         </View>
                     ) : null}
+
+                    {partLabel ? (
+                        <View className="mt-1.5 flex-row items-center gap-2">
+                            <View className="self-start rounded-full px-2 py-[3px]" style={{ backgroundColor: '#8FA39622' }}>
+                                <Text className="text-[9px] font-semibold" style={{ color: '#8FA396' }}>
+                                    {partLabel}
+                                </Text>
+                            </View>
+                            {continuation ? (
+                                <Text className="text-[9px] text-[#8FA396]" numberOfLines={1}>
+                                    {continuation}
+                                </Text>
+                            ) : null}
+                        </View>
+                    ) : null}
                 </View>
 
                 <View className="flex-row items-center gap-2">
                     {isAdmin && onPublishToggle && (
-                        <Pressable
+                        <PressableScale
                             onPress={() => onPublishToggle(recording)}
+                            haptic="light"
+                            accessibilityRole="button"
+                            accessibilityLabel={recording.publish ? 'Unpublish sermon' : 'Publish sermon'}
                             className="h-9 w-9 items-center justify-center rounded-full bg-[#184832]"
                             hitSlop={8}
                         >
@@ -151,21 +178,27 @@ function RecordingItem({
                             ) : (
                                 <Globe size={15} color="#8FA396" />
                             )}
-                        </Pressable>
+                        </PressableScale>
                     )}
                     {isAdmin && onDelete && (
-                        <Pressable
+                        <PressableScale
                             onPress={() => onDelete(recording)}
+                            haptic="medium"
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete sermon"
                             className="h-9 w-9 items-center justify-center rounded-full bg-[#5A2020]"
                             hitSlop={8}
                         >
                             <Trash2 size={15} color="#FFB4A9" />
-                        </Pressable>
+                        </PressableScale>
                     )}
 
-                    <Pressable
+                    <PressableScale
                         onPress={handlePress}
                         disabled={isLoading}
+                        haptic="light"
+                        accessibilityRole="button"
+                        accessibilityLabel={isActive && isPlaying ? 'Pause' : 'Play'}
                         className="h-10 w-10 items-center justify-center rounded-full bg-[#D7FF00]"
                         hitSlop={8}
                     >
@@ -176,7 +209,7 @@ function RecordingItem({
                         ) : (
                             <Play size={16} color="#143703" fill="#143703" />
                         )}
-                    </Pressable>
+                    </PressableScale>
                 </View>
             </View>
 
@@ -191,7 +224,7 @@ function RecordingItem({
                     />
                 </View>
             ) : null}
-        </Pressable>
+        </PressableScale>
     )
 }
 

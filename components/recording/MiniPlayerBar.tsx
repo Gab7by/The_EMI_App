@@ -1,9 +1,10 @@
+import { PressableScale } from '@/components/ui/pressable-scale'
 import { getPlaylistColor } from '@/lib/recording-ui'
 import { Recording } from '@/types/podcast-types'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { Pause, Play, X } from 'lucide-react-native'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 
 interface MiniPlayerBarProps {
     recording: Recording
@@ -40,7 +41,13 @@ export default function MiniPlayerBar({
                 <View className="h-full bg-[#D7FF00]" style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%` }} />
             </View>
 
-            <Pressable onPress={onExpand} className="flex-row items-center px-3 py-2.5">
+            <PressableScale
+                onPress={onExpand}
+                haptic="light"
+                accessibilityRole="button"
+                accessibilityLabel="Open the player"
+                className="flex-row items-center px-3 py-2.5"
+            >
                 <View className="mr-3 h-9 w-9 overflow-hidden rounded-xl" style={{ backgroundColor: `${playlistColor}25` }}>
                     {recording.coverImageUrl ? (
                         <Image
@@ -66,8 +73,11 @@ export default function MiniPlayerBar({
                     ) : null}
                 </View>
 
-                <Pressable
+                <PressableScale
                     onPress={onToggle}
+                    haptic="light"
+                    accessibilityRole="button"
+                    accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
                     hitSlop={8}
                     className="mr-1.5 h-9 w-9 items-center justify-center rounded-full bg-[#D7FF00]"
                 >
@@ -76,12 +86,19 @@ export default function MiniPlayerBar({
                     ) : (
                         <Play size={15} color="#143703" fill="#143703" />
                     )}
-                </Pressable>
+                </PressableScale>
 
-                <Pressable onPress={onStop} hitSlop={8} className="h-9 w-9 items-center justify-center rounded-full bg-white/10">
+                <PressableScale
+                    onPress={onStop}
+                    haptic="light"
+                    accessibilityRole="button"
+                    accessibilityLabel="Stop playback"
+                    hitSlop={8}
+                    className="h-9 w-9 items-center justify-center rounded-full bg-white/10"
+                >
                     <X size={15} color="#B7C0BC" />
-                </Pressable>
-            </Pressable>
+                </PressableScale>
+            </PressableScale>
         </View>
     )
 }

@@ -22,12 +22,11 @@ export type AuthType  = {
     setIsAuthLoading: (isAuthLoading: boolean) => void
     authStatus: AuthStatus
     setAuthStatus: (status: AuthStatus) => void
-    isGuest: boolean
     session: Session | null;
     profile: Profile | null;
     setSession: (session: Session | null) => void;
     fetchProfile: (userId: string) => Promise<void>;
-    clearAuth: () => void;
+    clearAuth: (force?: boolean) => void;
     enterGuestMode: () => Promise<void>;
     restoreGuestChoice: () => Promise<void>;
 }

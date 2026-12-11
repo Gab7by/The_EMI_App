@@ -6,6 +6,7 @@ import { Colors } from "./theme";
 import { router } from "expo-router";
 import { useAuthStore } from "@/store/authStore";
 import { useJoinMenorah } from "@/lib/join-menorah";
+import { shareApp } from "@/lib/share-app";
 
 const goToAccountDetails = () => {
     router.push("/(profile)/account")
@@ -52,10 +53,7 @@ export const ProfileManagementCategories: profileManagementCategory[] = [
         categoryName: "Share App",
         icon: Share,
         categoryDescription: "Get others to download the app",
-        onPressFunction: () => {
-            // Share functionality - can be implemented with expo-sharing
-            Alert.alert("Share App", "Share functionality coming soon!")
-        }
+        onPressFunction: shareApp
     },
     {
         key: "legal",
@@ -93,9 +91,7 @@ export const GuestProfileCategories: profileManagementCategory[] = [
         categoryName: "Share App",
         icon: Share,
         categoryDescription: "Get others to download the app",
-        onPressFunction: () => {
-            Alert.alert("Share App", "Share functionality coming soon!")
-        }
+        onPressFunction: shareApp
     },
     {
         key: "legal",

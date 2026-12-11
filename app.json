@@ -94,7 +94,8 @@
           "iCloudContainerEnvironment": "Production"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "react-native-pdf-jsi"
     ],
     "experiments": {
       "typedRoutes": true,
